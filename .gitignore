@@ -46,3 +46,20 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# expo / native
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/android
+/ios
+modules/*/android/build/
+modules/*/android/.gradle/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+metro-health-check*

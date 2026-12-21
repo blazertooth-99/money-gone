@@ -1,0 +1,77 @@
+{
+  "expo": {
+    "name": "MonGone",
+    "slug": "mongone",
+    "scheme": "mongone",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "backgroundColor": "#0B1120",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "package": "com.mongone.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1120"
+      },
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "category": ["DEFAULT"],
+          "data": [
+            { "mimeType": "image/*" },
+            { "mimeType": "text/plain" }
+          ]
+        }
+      ]
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "root": "./src/app"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#0B1120",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0B1120"
+          }
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": ["text/plain", "image/*"],
+          "disableIOS": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow MonGone to record voice transactions.",
+          "speechRecognitionPermission": "Allow MonGone to recognize Indonesian speech."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow MonGone to capture receipt photos for OCR.",
+          "photosPermission": "Allow MonGone to select receipt images for OCR."
+        }
+      ],
+      "./plugins/withNotificationListener"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
