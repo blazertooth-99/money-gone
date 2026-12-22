@@ -188,6 +188,15 @@ MoneyGone follows **Semantic Versioning (`vMAJOR.MINOR.PATCH`)**:
 
 ---
 
+## Contributors
+
+| Contributor | Role | Links |
+| :--- | :--- | :--- |
+| **Lancea** (`@blazertooth-99`) | Creator, Lead Developer & Maintainer | [GitHub](https://github.com/blazertooth-99) |
+| **Google Gemini (Antigravity)** | AI Pair Programmer — Debugging, Architecture, Docs & Release Engineering | [Google DeepMind](https://deepmind.google/technologies/gemini/) |
+
+---
+
 <div align="center">
-  <sub>Built with React Native, Expo, Kotlin, and SQLite — designed for speed, privacy, and zero friction.</sub>
+  <sub>Built with React Native, Expo, Kotlin, SQLite, and a little help from Gemini — designed for speed, privacy, and zero friction.</sub>
 </div>
