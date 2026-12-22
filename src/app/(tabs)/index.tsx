@@ -84,7 +84,10 @@ export default function DashboardScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       <ScrollView
         className="flex-1 px-5"
         showsVerticalScrollIndicator={false}

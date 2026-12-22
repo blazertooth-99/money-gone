@@ -5,6 +5,17 @@ const config = getDefaultConfig(__dirname);
 config.resolver.sourceExts.push("sql");
 config.resolver.assetExts.push("wasm");
 
+const originalResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === "expo-clipboard") {
+    return { type: "empty" };
+  }
+  if (originalResolveRequest) {
+    return originalResolveRequest(context, moduleName, platform);
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 config.server = {
   ...config.server,
   enhanceMiddleware: (middleware) => (req, res, next) => {

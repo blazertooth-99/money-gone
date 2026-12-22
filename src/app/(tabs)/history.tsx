@@ -313,7 +313,10 @@ export default function HistoryScreen() {
     : null;
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       {/* Top Header */}
       <View className="px-5 pt-3">
         <View className="flex-row items-center justify-between">

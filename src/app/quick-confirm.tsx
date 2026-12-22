@@ -126,7 +126,7 @@ export default function QuickConfirmScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <View className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
         <View className="flex-row items-center">
           <Image

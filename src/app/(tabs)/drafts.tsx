@@ -70,7 +70,10 @@ export default function DraftsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
         <View className="flex-1 pr-3">
           <Text className="text-xl font-extrabold tracking-tight text-foreground">
