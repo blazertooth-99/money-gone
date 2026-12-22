@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { Tabs } from "expo-router";
 import {
-  LayoutDashboard,
+  LayoutGrid,
   History,
-  PlusCircle,
+  SquarePen,
   Inbox,
   Settings,
 } from "lucide-react-native";
 import { getTransactionsByStatus } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
-import { COLORS } from "@/constants/theme";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 export default function TabLayout() {
+  const { colors } = useAppTheme();
   const [draftCount, setDraftCount] = useState(0);
 
   const syncDrafts = useCallback(() => {
@@ -39,18 +40,23 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: "shift",
+        sceneStyle: { backgroundColor: colors.bg },
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.tabBarBorder,
+          borderTopWidth: 1,
+          height: Platform.OS === "ios" ? 82 : 64,
+          paddingBottom: Platform.OS === "ios" ? 22 : 8,
+          paddingTop: 8,
+          elevation: 0,
         },
-        tabBarActiveTintColor: COLORS.income,
-        tabBarInactiveTintColor: COLORS.muted,
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: "600",
+          letterSpacing: 0.1,
         },
       }}
     >
@@ -58,8 +64,12 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Dashboard",
-          tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <LayoutGrid
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
           ),
         }}
       />
@@ -67,15 +77,25 @@ export default function TabLayout() {
         name="history"
         options={{
           title: "Riwayat",
-          tabBarIcon: ({ color, size }) => <History size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <History
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
+          ),
         }}
       />
       <Tabs.Screen
         name="add"
         options={{
           title: "Catat",
-          tabBarIcon: ({ color, size }) => (
-            <PlusCircle size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <SquarePen
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
           ),
         }}
       />
@@ -85,12 +105,18 @@ export default function TabLayout() {
           title: "Draf",
           tabBarBadge: draftCount > 0 ? draftCount : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: COLORS.warning,
-            color: COLORS.bg,
+            backgroundColor: colors.warning,
+            color: colors.primaryText,
             fontSize: 10,
             fontWeight: "700",
           },
-          tabBarIcon: ({ color, size }) => <Inbox size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <Inbox
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
+          ),
         }}
         listeners={{
           tabPress: () => syncDrafts(),
@@ -100,8 +126,12 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: "Pengaturan",
-          tabBarIcon: ({ color, size }) => (
-            <Settings size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Settings
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
           ),
         }}
       />

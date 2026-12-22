@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, Pressable, ScrollView } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { AlertTriangle, Check } from "lucide-react-native";
+import { AlertTriangle, Calendar, Check } from "lucide-react-native";
+import { AnimatedPressable, Button, Card } from "panelui-native";
 import type { CategoryRow, TransactionType } from "@/db";
 import { formatIsoDateTime } from "@/db";
 import { resolveReceiptUri } from "@/services/receiptStorage";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { useAppTheme } from "@/theme/ThemeProvider";
 import { formatIdr, parseDigitsToInteger } from "@/utils/format";
 
 export interface TransactionFormValues {
@@ -33,6 +36,7 @@ export function TransactionForm({
   submitLabel = "Simpan Transaksi",
   onSubmit,
 }: TransactionFormProps) {
+  const { colors } = useAppTheme();
   const [type, setType] = useState<TransactionType>(
     initialValues?.type ?? "EXPENSE"
   );
@@ -110,80 +114,118 @@ export function TransactionForm({
   return (
     <View>
       {possibleInternalTransfer ? (
-        <View className="mb-4 flex-row items-center rounded-xl border border-brand-warn/40 bg-brand-warn/10 p-3">
-          <AlertTriangle size={18} color="#F59E0B" />
-          <Text className="ml-2.5 flex-1 text-xs leading-4 text-brand-warn">
+        <View
+          className="mb-4 flex-row items-center rounded-2xl border p-3.5"
+          style={{
+            backgroundColor: colors.warningSoft,
+            borderColor: colors.warning,
+          }}
+        >
+          <AlertTriangle size={18} color={colors.warning} />
+          <Text
+            className="ml-2.5 flex-1 text-xs leading-4 font-medium"
+            style={{ color: colors.badgeWarmText }}
+          >
             Terdeteksi kemungkinan transfer internal (Bank ↔ E-Wallet). Pastikan
             tidak tercatat ganda.
           </Text>
         </View>
       ) : null}
 
-      <View className="mb-4 flex-row rounded-xl bg-brand-surface p-1">
-        <Pressable
+      {/* Type Switch: Pengeluaran / Pemasukan */}
+      <View
+        className="mb-4 flex-row rounded-xl border border-border p-1"
+        style={{ backgroundColor: colors.surface }}
+      >
+        <AnimatedPressable
+          pressScale={0.98}
           onPress={() => setType("EXPENSE")}
-          className={`flex-1 items-center rounded-lg py-2.5 ${
-            type === "EXPENSE" ? "bg-brand-danger" : ""
-          }`}
+          className="flex-1 items-center rounded-lg py-2.5"
+          style={
+            type === "EXPENSE" ? { backgroundColor: colors.expense } : undefined
+          }
         >
           <Text
-            className={`text-sm font-bold ${
-              type === "EXPENSE" ? "text-white" : "text-brand-muted"
-            }`}
+            className="text-sm font-bold"
+            style={{
+              color:
+                type === "EXPENSE" ? colors.accentText : colors.muted,
+            }}
           >
             Pengeluaran
           </Text>
-        </Pressable>
-        <Pressable
+        </AnimatedPressable>
+        <AnimatedPressable
+          pressScale={0.98}
           onPress={() => setType("INCOME")}
-          className={`flex-1 items-center rounded-lg py-2.5 ${
-            type === "INCOME" ? "bg-brand-accent" : ""
-          }`}
+          className="flex-1 items-center rounded-lg py-2.5"
+          style={
+            type === "INCOME" ? { backgroundColor: colors.income } : undefined
+          }
         >
           <Text
-            className={`text-sm font-bold ${
-              type === "INCOME" ? "text-white" : "text-brand-muted"
-            }`}
+            className="text-sm font-bold"
+            style={{
+              color:
+                type === "INCOME" ? colors.accentText : colors.muted,
+            }}
           >
             Pemasukan
           </Text>
-        </Pressable>
+        </AnimatedPressable>
       </View>
 
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+      {/* Nominal Card */}
+      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
         Nominal (IDR)
       </Text>
-      <View className="mb-3 rounded-xl border border-brand-border bg-brand-surface px-4 py-3">
-        <TextInput
-          value={amountText}
-          onChangeText={(t) => setAmountText(t.replace(/[^\d]/g, ""))}
-          keyboardType="number-pad"
-          placeholder="0"
-          placeholderTextColor="#64748B"
-          className="text-2xl font-extrabold text-brand-text"
-        />
+      <Card className="mb-4 px-4 py-3.5 shadow-none">
+        <View className="flex-row items-center">
+          <Text
+            className="mr-1.5 text-2xl font-extrabold text-muted-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            Rp
+          </Text>
+          <TextInput
+            value={amountText}
+            onChangeText={(t) => setAmountText(t.replace(/[^\d]/g, ""))}
+            keyboardType="number-pad"
+            placeholder="0"
+            placeholderTextColor={colors.muted}
+            className="flex-1 text-2xl font-extrabold text-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+          />
+        </View>
         {numericAmount > 0 ? (
-          <Text className="mt-1 text-xs text-brand-accent">
+          <Text
+            className="mt-1 text-xs font-semibold"
+            style={{
+              color: type === "INCOME" ? colors.income : colors.expense,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
             {formatIdr(numericAmount)}
           </Text>
         ) : null}
-      </View>
+      </Card>
 
-      <View className="mb-3 flex-row gap-3">
+      {/* Merchant + Biaya Admin */}
+      <View className="mb-4 flex-row gap-3">
         <View className="flex-1">
-          <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+          <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
             Merchant / Judul
           </Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
             placeholder="Contoh: Kopi Kenangan"
-            placeholderTextColor="#64748B"
-            className="rounded-xl border border-brand-border bg-brand-surface px-3.5 py-3 text-sm text-brand-text"
+            placeholderTextColor={colors.muted}
+            className="rounded-xl border border-border bg-card px-3.5 py-3 text-sm text-foreground"
           />
         </View>
         <View className="w-32">
-          <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+          <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
             Biaya Admin
           </Text>
           <TextInput
@@ -191,58 +233,73 @@ export function TransactionForm({
             onChangeText={(t) => setAdminFeeText(t.replace(/[^\d]/g, ""))}
             keyboardType="number-pad"
             placeholder="0"
-            placeholderTextColor="#64748B"
-            className="rounded-xl border border-brand-border bg-brand-surface px-3.5 py-3 text-sm text-brand-text"
+            placeholderTextColor={colors.muted}
+            className="rounded-xl border border-border bg-card px-3.5 py-3 text-sm text-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
           />
         </View>
       </View>
 
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+      {/* Kategori Pills */}
+      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
         Kategori
       </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="mb-3"
+        className="mb-4"
       >
         <View className="flex-row gap-2">
           {filteredCategories.map((cat) => {
             const active = categoryId === cat.id;
             return (
-              <Pressable
+              <AnimatedPressable
                 key={cat.id}
+                pressScale={0.96}
                 onPress={() => setCategoryId(cat.id)}
-                className={`rounded-full border px-3.5 py-2 ${
-                  active
-                    ? "border-brand-accent bg-brand-accent/20"
-                    : "border-brand-border bg-brand-surface"
-                }`}
+                className="flex-row items-center rounded-full border px-3.5 py-2"
+                style={{
+                  backgroundColor: active ? colors.primary : colors.card,
+                  borderColor: active ? colors.primary : colors.border,
+                }}
               >
+                <CategoryIcon
+                  name={cat.icon}
+                  size={14}
+                  color={active ? colors.primaryText : colors.muted}
+                />
                 <Text
-                  className={`text-xs font-semibold ${
-                    active ? "text-brand-accent" : "text-brand-muted"
-                  }`}
+                  className="ml-1.5 text-xs font-semibold"
+                  style={{
+                    color: active ? colors.primaryText : colors.text,
+                  }}
                 >
                   {cat.name}
                 </Text>
-              </Pressable>
+              </AnimatedPressable>
             );
           })}
         </View>
       </ScrollView>
 
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+      {/* Tanggal ISO */}
+      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
         Tanggal (ISO)
       </Text>
-      <TextInput
-        value={transactionDate}
-        onChangeText={setTransactionDate}
-        placeholder="YYYY-MM-DD HH:mm:ss"
-        placeholderTextColor="#64748B"
-        className="mb-3 rounded-xl border border-brand-border bg-brand-surface px-3.5 py-3 text-sm text-brand-text"
-      />
+      <View className="mb-4 flex-row items-center rounded-xl border border-border bg-card px-3.5 py-2.5">
+        <TextInput
+          value={transactionDate}
+          onChangeText={setTransactionDate}
+          placeholder="YYYY-MM-DD HH:mm:ss"
+          placeholderTextColor={colors.muted}
+          className="flex-1 text-sm text-foreground"
+          style={{ fontVariant: ["tabular-nums"] }}
+        />
+        <Calendar size={16} color={colors.muted} />
+      </View>
 
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-brand-muted">
+      {/* Catatan */}
+      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
         Catatan
       </Text>
       <TextInput
@@ -251,35 +308,44 @@ export function TransactionForm({
         multiline
         numberOfLines={2}
         placeholder="Opsional..."
-        placeholderTextColor="#64748B"
-        className="mb-4 rounded-xl border border-brand-border bg-brand-surface px-3.5 py-3 text-sm text-brand-text"
+        placeholderTextColor={colors.muted}
+        className="mb-4 rounded-xl border border-border bg-card px-3.5 py-3 text-sm text-foreground"
       />
 
       {resolvedPreview ? (
-        <View className="mb-4 overflow-hidden rounded-xl border border-brand-border bg-brand-surface">
+        <Card className="mb-4 overflow-hidden shadow-none">
           <Image
             source={{ uri: resolvedPreview }}
             style={{ width: "100%", height: 180 }}
             contentFit="contain"
           />
-        </View>
+        </Card>
       ) : null}
 
       {error ? (
-        <Text className="mb-3 text-xs font-medium text-brand-danger">
+        <Text
+          className="mb-3 text-xs font-semibold"
+          style={{ color: colors.expense }}
+        >
           {error}
         </Text>
       ) : null}
 
-      <Pressable
+      <Button
         onPress={handleSave}
-        className="flex-row items-center justify-center rounded-xl bg-brand-accent py-3.5 active:opacity-80"
+        size="lg"
+        fullWidth
+        className="rounded-2xl border-0"
+        style={{ backgroundColor: colors.accent }}
+        startContent={<Check size={18} color={colors.accentText} strokeWidth={2.4} />}
       >
-        <Check size={18} color="#0B1120" />
-        <Text className="ml-2 text-base font-bold text-brand-bg">
+        <Text
+          className="text-base font-bold"
+          style={{ color: colors.accentText }}
+        >
           {submitLabel}
         </Text>
-      </Pressable>
+      </Button>
     </View>
   );
 }

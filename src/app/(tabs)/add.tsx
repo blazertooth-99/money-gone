@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
   ActivityIndicator,
   Alert,
+  Image,
+  ScrollView,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { Camera, Image as ImageIcon, Mic, Square } from "lucide-react-native";
+import { AnimatedPressable, Button, Card, Tabs } from "panelui-native";
 import {
   getAllCategories,
   insertTransaction,
@@ -30,10 +32,14 @@ import {
   TransactionForm,
   type TransactionFormValues,
 } from "@/components/TransactionForm";
+import { useAppTheme } from "@/theme/ThemeProvider";
+
+const ICON_M = require("../../../assets/icon-m.png");
 
 type InputMode = "manual" | "voice" | "ocr";
 
 export default function AddTransactionScreen() {
+  const { colors } = useAppTheme();
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<InputMode>("manual");
   const [categories, setCategories] = useState<CategoryRow[]>([]);
@@ -49,7 +55,11 @@ export default function AddTransactionScreen() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (params.mode === "voice" || params.mode === "ocr" || params.mode === "manual") {
+    if (
+      params.mode === "voice" ||
+      params.mode === "ocr" ||
+      params.mode === "manual"
+    ) {
       setMode(params.mode);
     }
   }, [params.mode]);
@@ -111,7 +121,8 @@ export default function AddTransactionScreen() {
     const perm = await requestVoicePermission();
     if (!perm.granted) {
       setStatusMessage(
-        perm.error ?? "Izin mikrofon ditolak. Aktifkan di Pengaturan atau isi manual."
+        perm.error ??
+          "Izin mikrofon ditolak. Aktifkan di Pengaturan atau isi manual."
       );
       return;
     }
@@ -215,102 +226,137 @@ export default function AddTransactionScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-brand-bg" edges={["top"]}>
-      <ScrollView className="flex-1 px-5" keyboardShouldPersistTaps="handled">
-        <Text className="mt-3 text-xl font-bold text-brand-text">
-          Catat Transaksi
-        </Text>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <ScrollView
+        className="flex-1 px-5"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header with Retro M Mark */}
+        <View className="mt-3 flex-row items-center">
+          <Image
+            source={ICON_M}
+            style={{ width: 28, height: 28, marginRight: 8 }}
+            resizeMode="contain"
+          />
+          <Text className="text-xl font-extrabold tracking-tight text-foreground">
+            Catat Transaksi
+          </Text>
+        </View>
 
-        <View className="mt-3 mb-4 flex-row rounded-xl bg-brand-surface p-1">
-          {(["manual", "voice", "ocr"] as const).map((tab) => {
-            const active = mode === tab;
-            const label =
-              tab === "manual" ? "Manual" : tab === "voice" ? "Suara" : "Nota OCR";
-            return (
-              <Pressable
-                key={tab}
-                onPress={() => {
-                  setMode(tab);
-                  if (tab === "manual") setInputSource("MANUAL");
-                }}
-                className={`flex-1 items-center rounded-lg py-2 ${
-                  active ? "bg-brand-card" : ""
-                }`}
-              >
-                <Text
-                  className={`text-xs font-bold ${
-                    active ? "text-brand-accent" : "text-brand-muted"
-                  }`}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        {/* Mode Switcher: Manual | Suara | Nota OCR */}
+        <View className="mt-4 mb-4">
+          <Tabs
+            variant="segmented"
+            size="sm"
+            defaultValue="manual"
+            value={mode}
+            onValueChange={(next) => {
+              const typed = next as InputMode;
+              setMode(typed);
+              if (typed === "manual") setInputSource("MANUAL");
+            }}
+          >
+            <Tabs.List className="w-full rounded-xl border border-border bg-surface p-1">
+              <Tabs.Trigger value="manual" className="flex-1">
+                Manual
+              </Tabs.Trigger>
+              <Tabs.Trigger value="voice" className="flex-1">
+                Suara
+              </Tabs.Trigger>
+              <Tabs.Trigger value="ocr" className="flex-1">
+                Nota OCR
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs>
         </View>
 
         {mode === "voice" ? (
-          <View className="mb-4 items-center rounded-2xl border border-brand-border bg-brand-surface p-4">
-            <Pressable
-              onPress={handleToggleVoice}
-              className={`h-16 w-16 items-center justify-center rounded-full ${
-                listening ? "bg-brand-danger" : "bg-brand-accent"
-              }`}
-            >
-              {listening ? (
-                <Square size={22} color="#FFFFFF" />
-              ) : (
-                <Mic size={24} color="#0B1120" />
-              )}
-            </Pressable>
-            <Text className="mt-2.5 text-xs font-semibold text-brand-text">
-              {listening ? "Ketuk untuk berhenti" : "Ketuk & ucapkan transaksi (ID)"}
-            </Text>
-            {transcript ? (
-              <Text className="mt-2 text-center text-sm italic text-brand-accent">
-                "{transcript}"
+          <Animated.View entering={FadeInDown.duration(180)}>
+            <Card className="mb-4 items-center p-5 shadow-none">
+              <AnimatedPressable
+                pressScale={0.94}
+                onPress={handleToggleVoice}
+                className="h-16 w-16 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: listening ? colors.expense : colors.primary,
+                }}
+              >
+                {listening ? (
+                  <Square size={22} color={colors.primaryText} />
+                ) : (
+                  <Mic size={24} color={colors.primaryText} />
+                )}
+              </AnimatedPressable>
+              <Text className="mt-3 text-xs font-semibold text-foreground">
+                {listening
+                  ? "Ketuk untuk berhenti"
+                  : "Ketuk & ucapkan transaksi (ID)"}
               </Text>
-            ) : null}
-          </View>
+              {transcript ? (
+                <Text
+                  className="mt-2 text-center text-sm italic font-medium"
+                  style={{ color: colors.accent }}
+                >
+                  "{transcript}"
+                </Text>
+              ) : null}
+            </Card>
+          </Animated.View>
         ) : null}
 
         {mode === "ocr" ? (
-          <View className="mb-4 flex-row gap-3">
-            <Pressable
+          <Animated.View
+            entering={FadeInDown.duration(180)}
+            className="mb-4 flex-row gap-3"
+          >
+            <Button
+              variant="outline"
+              size="md"
+              disabled={processingOcr}
               onPress={() => handlePickImage(true)}
-              disabled={processingOcr}
-              className="flex-1 flex-row items-center justify-center rounded-xl border border-brand-border bg-brand-surface py-3.5 active:opacity-75"
+              className="flex-1 rounded-xl border-border bg-card shadow-none"
+              startContent={<Camera size={17} color={colors.accent} />}
             >
-              <Camera size={18} color="#10B981" />
-              <Text className="ml-2 text-sm font-semibold text-brand-text">
-                Kamera
-              </Text>
-            </Pressable>
-            <Pressable
+              Kamera
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              disabled={processingOcr}
               onPress={() => handlePickImage(false)}
-              disabled={processingOcr}
-              className="flex-1 flex-row items-center justify-center rounded-xl border border-brand-border bg-brand-surface py-3.5 active:opacity-75"
+              className="flex-1 rounded-xl border-border bg-card shadow-none"
+              startContent={<ImageIcon size={17} color={colors.accent} />}
             >
-              <ImageIcon size={18} color="#10B981" />
-              <Text className="ml-2 text-sm font-semibold text-brand-text">
-                Galeri
-              </Text>
-            </Pressable>
-          </View>
+              Galeri
+            </Button>
+          </Animated.View>
         ) : null}
 
         {processingOcr ? (
-          <View className="mb-4 flex-row items-center rounded-xl border border-brand-accent/40 bg-brand-accent/10 p-3">
-            <ActivityIndicator size="small" color="#10B981" />
-            <Text className="ml-2.5 text-xs text-brand-accent">
+          <Animated.View
+            entering={FadeIn.duration(150)}
+            className="mb-4 flex-row items-center rounded-xl border p-3.5"
+            style={{
+              backgroundColor: colors.incomeSoft,
+              borderColor: colors.accent,
+            }}
+          >
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text
+              className="ml-2.5 text-xs font-semibold"
+              style={{ color: colors.accent }}
+            >
               Mengompresi foto & memindai teks nota...
             </Text>
-          </View>
+          </Animated.View>
         ) : null}
 
         {statusMessage && !processingOcr ? (
-          <View className="mb-4 rounded-xl border border-brand-border bg-brand-surface p-3">
-            <Text className="text-xs text-brand-muted">{statusMessage}</Text>
+          <View className="mb-4 rounded-xl border border-border bg-card p-3">
+            <Text className="text-xs text-muted-foreground">
+              {statusMessage}
+            </Text>
           </View>
         ) : null}
 

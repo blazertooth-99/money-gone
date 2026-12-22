@@ -5,16 +5,17 @@ import { Stack, router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ShareIntentProvider, useShareIntentContext } from "expo-share-intent";
+import { PanelUIProvider } from "panelui-native";
 import { AnimatedSplashOverlay } from "@/components/AnimatedSplashOverlay";
-import { BRAND } from "@/constants/theme";
+import { ThemeProvider, useAppTheme } from "@/theme/ThemeProvider";
 import { initDatabase } from "@/db";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { isReady, hasShareIntent } = useShareIntentContext();
+  const { isDark, colors } = useAppTheme();
   const [splashDone, setSplashDone] = useState(false);
 
   // Ensure tables & default categories exist before any child tab screen queries SQLite
@@ -45,12 +46,16 @@ function RootNavigator() {
   const shouldMountSplash = isReady && !hasShareIntent && !splashDone;
 
   return (
-    <View style={{ flex: 1, backgroundColor: BRAND.splashBg }}>
-      <StatusBar style="light" backgroundColor={BRAND.splashBg} />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar
+        style={isDark ? "light" : "dark"}
+        backgroundColor={colors.bg}
+      />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: BRAND.splashBg },
+          animation: "fade",
+          contentStyle: { backgroundColor: colors.bg },
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -71,17 +76,19 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: BRAND.splashBg }}>
+    <PanelUIProvider>
       <SafeAreaProvider>
-        <ShareIntentProvider
-          options={{
-            debug: false,
-            resetOnBackground: true,
-          }}
-        >
-          <RootNavigator />
-        </ShareIntentProvider>
+        <ThemeProvider>
+          <ShareIntentProvider
+            options={{
+              debug: false,
+              resetOnBackground: true,
+            }}
+          >
+            <RootNavigator />
+          </ShareIntentProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </PanelUIProvider>
   );
 }

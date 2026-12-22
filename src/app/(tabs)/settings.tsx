@@ -1,33 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
+  ActivityIndicator,
   Alert,
   AppState,
-  ActivityIndicator,
-  Modal,
   Linking,
+  Modal,
+  ScrollView,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import type { User } from "@react-native-google-signin/google-signin";
 import {
-  Bell,
   BatteryCharging,
+  Bell,
   ChevronLeft,
   ChevronRight,
   CloudUpload,
   FileSpreadsheet,
   LogIn,
   LogOut,
+  Moon,
+  Palette,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
+  Sun,
   Table,
   Trash2,
 } from "lucide-react-native";
+import { AnimatedPressable, Badge, Button, Card, Tabs } from "panelui-native";
 import {
   getLastCapturedAt,
   isPermissionGranted,
@@ -51,6 +55,8 @@ import {
   exportPeriodToGoogleSheets,
   exportPeriodToXlsx,
 } from "@/services/exportEngine";
+import type { ThemePreference } from "@/constants/theme";
+import { useAppTheme } from "@/theme/ThemeProvider";
 import {
   formatBytes,
   formatEpochTime,
@@ -61,7 +67,18 @@ import {
 
 type ExportMode = "monthly" | "yearly";
 
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  label: string;
+}> = [
+  { value: "light", label: "Terang" },
+  { value: "dark", label: "Gelap" },
+  { value: "system", label: "Sistem" },
+];
+
 export default function SettingsScreen() {
+  const { preference, resolvedTheme, colors, setPreference } = useAppTheme();
+
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [lastCaptured, setLastCaptured] = useState(0);
   const [oldStats, setOldStats] = useState<PurgeStats>({
@@ -289,277 +306,418 @@ export default function SettingsScreen() {
     if (exportMode === "monthly") {
       setExportMonth((prev) => shiftYearMonth(prev, delta));
     } else {
-      setExportYear((prev) => String((Number.parseInt(prev, 10) || 2026) + delta));
+      setExportYear((prev) =>
+        String((Number.parseInt(prev, 10) || 2026) + delta)
+      );
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-brand-bg" edges={["top"]}>
-      <ScrollView className="flex-1 px-5" contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text className="mt-3 text-xl font-bold text-brand-text">
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <ScrollView
+        className="flex-1 px-5"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+      >
+        <Text className="mt-3 text-xl font-extrabold tracking-tight text-foreground">
           Pengaturan
         </Text>
 
+        {/* Tampilan & Tema (Light / Dark / System Switcher) */}
+        <Card className="mt-4 p-4 shadow-none">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center">
+              <Palette size={18} color={colors.accent} />
+              <Text className="ml-2 text-base font-bold text-foreground">
+                Tampilan &amp; Tema
+              </Text>
+            </View>
+            <Badge
+              size="sm"
+              variant="info"
+              className="rounded-full px-2.5 py-0.5"
+              style={{ backgroundColor: colors.badgeTealBg }}
+            >
+              <Text
+                className="text-[11px] font-bold"
+                style={{ color: colors.badgeTealText }}
+              >
+                {resolvedTheme === "dark" ? "Retro Dark" : "Retro Warm"}
+              </Text>
+            </Badge>
+          </View>
+          <Text className="mt-1 text-xs text-muted-foreground">
+            Pilih tema aplikasi. Preferensi tersimpan otomatis di perangkat.
+          </Text>
+
+          <View className="mt-3 flex-row gap-2">
+            {THEME_OPTIONS.map((opt) => {
+              const active = preference === opt.value;
+              const IconComp =
+                opt.value === "light"
+                  ? Sun
+                  : opt.value === "dark"
+                    ? Moon
+                    : Smartphone;
+              return (
+                <AnimatedPressable
+                  key={opt.value}
+                  pressScale={0.96}
+                  onPress={() => setPreference(opt.value)}
+                  className="flex-1 flex-row items-center justify-center rounded-xl border py-2.5"
+                  style={{
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <IconComp
+                    size={15}
+                    color={active ? colors.primaryText : colors.muted}
+                  />
+                  <Text
+                    className="ml-1.5 text-xs font-bold"
+                    style={{
+                      color: active ? colors.primaryText : colors.text,
+                    }}
+                  >
+                    {opt.label}
+                  </Text>
+                </AnimatedPressable>
+              );
+            })}
+          </View>
+        </Card>
+
         {/* Export Pembukuan */}
-        <View className="mt-4 rounded-2xl border border-brand-border bg-brand-surface p-4">
-          <Text className="text-base font-bold text-brand-text">
+        <Card className="mt-4 p-4 shadow-none">
+          <Text className="text-base font-bold text-foreground">
             Export Pembukuan
           </Text>
-          <Text className="mt-1 text-xs text-brand-muted">
+          <Text className="mt-1 text-xs text-muted-foreground">
             Hanya mengekspor transaksi berstatus CONFIRMED.
           </Text>
 
-          <View className="mt-3 flex-row rounded-xl bg-brand-card p-1">
-            <Pressable
-              onPress={() => setExportMode("monthly")}
-              className={`flex-1 items-center rounded-lg py-2 ${
-                exportMode === "monthly" ? "bg-brand-surface" : ""
-              }`}
+          <View className="mt-3">
+            <Tabs
+              variant="segmented"
+              size="sm"
+              defaultValue="monthly"
+              value={exportMode}
+              onValueChange={(v) => setExportMode(v as ExportMode)}
             >
-              <Text
-                className={`text-xs font-bold ${
-                  exportMode === "monthly" ? "text-brand-accent" : "text-brand-muted"
-                }`}
-              >
-                Bulanan
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setExportMode("yearly")}
-              className={`flex-1 items-center rounded-lg py-2 ${
-                exportMode === "yearly" ? "bg-brand-surface" : ""
-              }`}
-            >
-              <Text
-                className={`text-xs font-bold ${
-                  exportMode === "yearly" ? "text-brand-accent" : "text-brand-muted"
-                }`}
-              >
-                Tahunan
-              </Text>
-            </Pressable>
+              <Tabs.List className="w-full rounded-xl border border-border bg-surface p-1">
+                <Tabs.Trigger value="monthly" className="flex-1">
+                  Bulanan
+                </Tabs.Trigger>
+                <Tabs.Trigger value="yearly" className="flex-1">
+                  Tahunan
+                </Tabs.Trigger>
+              </Tabs.List>
+            </Tabs>
           </View>
 
-          <View className="mt-3 flex-row items-center justify-between rounded-xl border border-brand-border bg-brand-card px-2 py-2">
-            <Pressable onPress={() => stepPeriod(-1)} className="p-1.5">
-              <ChevronLeft size={18} color="#94A3B8" />
-            </Pressable>
-            <Text className="text-sm font-bold text-brand-text">
+          <View className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-surface px-2 py-2">
+            <AnimatedPressable
+              pressScale={0.9}
+              onPress={() => stepPeriod(-1)}
+              className="p-1.5"
+            >
+              <ChevronLeft size={18} color={colors.muted} />
+            </AnimatedPressable>
+            <Text
+              className="text-sm font-bold text-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {exportMode === "monthly"
                 ? formatMonthLabel(exportMonth)
                 : `Tahun ${exportYear}`}
             </Text>
-            <Pressable onPress={() => stepPeriod(1)} className="p-1.5">
-              <ChevronRight size={18} color="#94A3B8" />
-            </Pressable>
+            <AnimatedPressable
+              pressScale={0.9}
+              onPress={() => stepPeriod(1)}
+              className="p-1.5"
+            >
+              <ChevronRight size={18} color={colors.muted} />
+            </AnimatedPressable>
           </View>
 
           <View className="mt-3 flex-row gap-2.5">
-            <Pressable
+            <Button
+              size="sm"
+              variant="outline"
               onPress={handleExportXlsx}
-              className="flex-1 flex-row items-center justify-center rounded-xl border border-brand-border bg-brand-card py-3 active:opacity-80"
+              className="flex-1 rounded-xl border-border bg-surface shadow-none"
+              startContent={<FileSpreadsheet size={15} color={colors.accent} />}
             >
-              <FileSpreadsheet size={15} color="#10B981" />
-              <Text className="ml-1.5 text-xs font-bold text-brand-text">
+              <Text className="text-xs font-bold text-foreground">
                 Export .xlsx
               </Text>
-            </Pressable>
-            <Pressable
+            </Button>
+            <Button
+              size="sm"
               onPress={handleExportGoogleSheets}
-              className="flex-1 flex-row items-center justify-center rounded-xl bg-brand-accent py-3 active:opacity-80"
+              className="flex-1 rounded-xl border-0 shadow-none"
+              style={{ backgroundColor: colors.accent }}
+              startContent={<Table size={15} color={colors.accentText} />}
             >
-              <Table size={15} color="#0B1120" />
-              <Text className="ml-1.5 text-xs font-bold text-brand-bg">
+              <Text
+                className="text-xs font-bold"
+                style={{ color: colors.accentText }}
+              >
                 Google Sheets
               </Text>
-            </Pressable>
+            </Button>
           </View>
-        </View>
+        </Card>
 
         {/* Google Account & Manual Drive Backup */}
-        <View className="mt-4 rounded-2xl border border-brand-border bg-brand-surface p-4">
-          <Text className="text-base font-bold text-brand-text">
+        <Card className="mt-4 p-4 shadow-none">
+          <Text className="text-base font-bold text-foreground">
             Google Account &amp; Backup Drive
           </Text>
-          <Text className="mt-1 text-xs text-brand-muted">
+          <Text className="mt-1 text-xs text-muted-foreground">
             Scope minimal: drive.file &amp; spreadsheets. Backup manual saja
             (nol background sync).
           </Text>
 
           {authExpired ? (
-            <View className="mt-3 rounded-xl border border-brand-warn/50 bg-brand-warn/15 p-3">
-              <Text className="text-xs font-bold text-brand-warn">
+            <View
+              className="mt-3 rounded-xl border p-3"
+              style={{
+                backgroundColor: colors.warningSoft,
+                borderColor: colors.warning,
+              }}
+            >
+              <Text
+                className="text-xs font-bold"
+                style={{ color: colors.badgeWarmText }}
+              >
                 Sesi Google kedaluwarsa (401)
               </Text>
-              <Text className="mt-1 text-xs text-brand-muted">
+              <Text className="mt-1 text-xs text-muted-foreground">
                 Data SQLite lokal &amp; filter periode Anda tetap aman. Hubungkan
                 ulang untuk melanjutkan.
               </Text>
-              <Pressable
+              <Button
+                size="sm"
                 onPress={handleGoogleSignIn}
-                className="mt-2.5 flex-row items-center justify-center rounded-lg bg-brand-warn py-2 active:opacity-80"
+                className="mt-2.5 rounded-lg border-0 shadow-none"
+                style={{ backgroundColor: colors.warning }}
+                startContent={<RefreshCw size={14} color={colors.accentText} />}
               >
-                <RefreshCw size={14} color="#0B1120" />
-                <Text className="ml-1.5 text-xs font-bold text-brand-bg">
+                <Text
+                  className="text-xs font-bold"
+                  style={{ color: colors.accentText }}
+                >
                   Reconnect Google
                 </Text>
-              </Pressable>
+              </Button>
             </View>
           ) : null}
 
           {googleUser ? (
             <View className="mt-3">
-              <View className="flex-row items-center justify-between rounded-xl bg-brand-card px-3.5 py-3">
+              <View className="flex-row items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-3">
                 <View className="flex-1 pr-2">
-                  <Text className="text-xs font-bold text-brand-text" numberOfLines={1}>
+                  <Text
+                    className="text-xs font-bold text-foreground"
+                    numberOfLines={1}
+                  >
                     {googleUser.user.email}
                   </Text>
-                  <Text className="mt-0.5 text-[11px] text-brand-muted">
+                  <Text className="mt-0.5 text-[11px] text-muted-foreground">
                     Backup terakhir: {lastSyncedAt ?? "Belum pernah"}
                   </Text>
                 </View>
-                <Pressable
+                <AnimatedPressable
+                  pressScale={0.92}
                   onPress={handleGoogleSignOut}
-                  className="rounded-lg border border-brand-border px-2.5 py-1.5"
+                  className="rounded-lg border border-border bg-card px-2.5 py-1.5"
                 >
-                  <LogOut size={14} color="#94A3B8" />
-                </Pressable>
+                  <LogOut size={14} color={colors.muted} />
+                </AnimatedPressable>
               </View>
 
-              <Pressable
+              <Button
+                size="sm"
+                variant="outline"
                 onPress={handleDriveBackup}
-                className="mt-3 flex-row items-center justify-center rounded-xl border border-brand-accent/40 bg-brand-accent/15 py-3 active:opacity-80"
+                className="mt-3 rounded-xl shadow-none"
+                style={{
+                  backgroundColor: colors.incomeSoft,
+                  borderColor: colors.accent,
+                }}
+                startContent={<CloudUpload size={16} color={colors.accent} />}
               >
-                <CloudUpload size={16} color="#10B981" />
-                <Text className="ml-2 text-xs font-bold text-brand-accent">
+                <Text
+                  className="text-xs font-bold"
+                  style={{ color: colors.accent }}
+                >
                   Backup Manual ke Google Drive (.db + Nota)
                 </Text>
-              </Pressable>
+              </Button>
             </View>
           ) : (
-            <Pressable
+            <Button
+              size="sm"
+              variant="outline"
               onPress={handleGoogleSignIn}
-              className="mt-3 flex-row items-center justify-center rounded-xl bg-brand-card py-3 active:opacity-80"
+              className="mt-3 rounded-xl border-border bg-surface shadow-none"
+              startContent={<LogIn size={16} color={colors.accent} />}
             >
-              <LogIn size={16} color="#10B981" />
-              <Text className="ml-2 text-xs font-bold text-brand-text">
+              <Text className="text-xs font-bold text-foreground">
                 Hubungkan Akun Google
               </Text>
-            </Pressable>
+            </Button>
           )}
-        </View>
+        </Card>
 
         {/* Auto-Capture Notification & OEM Battery Guide */}
-        <View className="mt-4 rounded-2xl border border-brand-border bg-brand-surface p-4">
+        <Card className="mt-4 p-4 shadow-none">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center">
               {notifEnabled ? (
-                <ShieldCheck size={20} color="#10B981" />
+                <ShieldCheck size={20} color={colors.income} />
               ) : (
-                <ShieldAlert size={20} color="#F59E0B" />
+                <ShieldAlert size={20} color={colors.warning} />
               )}
-              <Text className="ml-2 text-base font-bold text-brand-text">
+              <Text className="ml-2 text-base font-bold text-foreground">
                 Auto-Capture Notifikasi
               </Text>
             </View>
-            <View
-              className={`rounded-full px-2.5 py-1 ${
-                notifEnabled ? "bg-brand-accent/20" : "bg-brand-warn/20"
-              }`}
+            <Badge
+              size="sm"
+              variant={notifEnabled ? "success" : "warning"}
+              className="rounded-full px-2.5 py-0.5"
+              style={{
+                backgroundColor: notifEnabled
+                  ? colors.incomeSoft
+                  : colors.warningSoft,
+              }}
             >
               <Text
-                className={`text-xs font-bold ${
-                  notifEnabled ? "text-brand-accent" : "text-brand-warn"
-                }`}
+                className="text-xs font-bold"
+                style={{
+                  color: notifEnabled ? colors.income : colors.badgeWarmText,
+                }}
               >
                 {notifEnabled ? "Aktif" : "Nonaktif"}
               </Text>
-            </View>
+            </Badge>
           </View>
 
-          <Text className="mt-2 text-xs text-brand-muted">
+          <Text className="mt-2 text-xs text-muted-foreground">
             Terakhir menangkap: {formatEpochTime(lastCaptured)}
           </Text>
 
-          <View className="mt-3 rounded-xl border border-brand-warn/40 bg-brand-warn/10 p-3">
-            <Text className="text-xs font-semibold text-brand-warn">
+          <View
+            className="mt-3 rounded-xl border p-3"
+            style={{
+              backgroundColor: colors.warningSoft,
+              borderColor: colors.warning,
+            }}
+          >
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: colors.badgeWarmText }}
+            >
               {notifEnabled
                 ? "Panduan Baterai OEM (Xiaomi / Oppo / Vivo / Samsung)"
                 : "Izin Notification Access Belum Aktif"}
             </Text>
-            <Text className="mt-1 text-xs leading-4 text-brand-muted">
+            <Text className="mt-1 text-xs leading-4 text-muted-foreground">
               Agar listener 5 aplikasi bank/e-wallet tidak dimatikan sistem saat
               layar mati, aktifkan Notification Access dan atur baterai MonGone
               ke No Restrictions.
             </Text>
 
             <View className="mt-3 flex-row gap-2">
-              <Pressable
+              <Button
+                size="sm"
+                variant="outline"
                 onPress={handleOpenNotifSettings}
-                className="flex-1 flex-row items-center justify-center rounded-xl bg-brand-card px-3 py-2.5 active:opacity-80"
+                className="flex-1 rounded-xl border-border bg-card shadow-none"
+                startContent={<Bell size={14} color={colors.accent} />}
               >
-                <Bell size={14} color="#10B981" />
-                <Text className="ml-1.5 text-xs font-semibold text-brand-text">
+                <Text className="text-xs font-semibold text-foreground">
                   Notification Access
                 </Text>
-              </Pressable>
-              <Pressable
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
                 onPress={handleOpenBatterySettings}
-                className="flex-1 flex-row items-center justify-center rounded-xl bg-brand-card px-3 py-2.5 active:opacity-80"
+                className="flex-1 rounded-xl border-border bg-card shadow-none"
+                startContent={
+                  <BatteryCharging size={14} color={colors.warning} />
+                }
               >
-                <BatteryCharging size={14} color="#F59E0B" />
-                <Text className="ml-1.5 text-xs font-semibold text-brand-text">
+                <Text className="text-xs font-semibold text-foreground">
                   No Restrictions
                 </Text>
-              </Pressable>
+              </Button>
             </View>
           </View>
-        </View>
+        </Card>
 
         {/* Storage Hygiene */}
-        <View className="mt-4 rounded-2xl border border-brand-border bg-brand-surface p-4">
-          <Text className="text-base font-bold text-brand-text">
+        <Card className="mt-4 p-4 shadow-none">
+          <Text className="text-base font-bold text-foreground">
             Penyimpanan Foto Nota
           </Text>
-          <Text className="mt-1 text-xs leading-4 text-brand-muted">
+          <Text className="mt-1 text-xs leading-4 text-muted-foreground">
             Semua nota otomatis dikompresi (1280px, JPEG 80%) ke folder
             YYYY-MM/. Hapus foto lama tanpa mengubah catatan angka di SQLite.
           </Text>
 
-          <View className="mt-3 flex-row items-center justify-between rounded-xl bg-brand-card px-3.5 py-3">
-            <Text className="text-xs text-brand-muted">
+          <View className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-3">
+            <Text className="text-xs text-muted-foreground">
               Foto nota &gt; 1 tahun
             </Text>
-            <Text className="text-xs font-bold text-brand-text">
+            <Text
+              className="text-xs font-bold text-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {oldStats.fileCount} file ({formatBytes(oldStats.totalBytes)})
             </Text>
           </View>
 
-          <Pressable
-            onPress={handlePurgeOldReceipts}
+          <Button
+            size="sm"
+            variant="outline"
             disabled={purging}
-            className="mt-3 flex-row items-center justify-center rounded-xl border border-brand-danger/50 bg-brand-danger/15 py-3 active:opacity-80"
+            onPress={handlePurgeOldReceipts}
+            className="mt-3 rounded-xl shadow-none"
+            style={{
+              backgroundColor: colors.expenseSoft,
+              borderColor: colors.expense,
+            }}
+            startContent={
+              purging ? (
+                <ActivityIndicator size="small" color={colors.expense} />
+              ) : (
+                <Trash2 size={15} color={colors.expense} />
+              )
+            }
           >
-            {purging ? (
-              <ActivityIndicator size="small" color="#EF4444" />
-            ) : (
-              <Trash2 size={15} color="#EF4444" />
-            )}
-            <Text className="ml-2 text-xs font-bold text-brand-danger">
+            <Text
+              className="text-xs font-bold"
+              style={{ color: colors.expense }}
+            >
               Purge Receipt Photos &gt; 1 Year
             </Text>
-          </Pressable>
-        </View>
+          </Button>
+        </Card>
       </ScrollView>
 
       <Modal visible={busyLabel !== null} transparent animationType="fade">
         <View className="flex-1 items-center justify-center bg-black/75 px-8">
-          <View className="w-full items-center rounded-2xl border border-brand-border bg-brand-surface p-6">
-            <ActivityIndicator size="large" color="#10B981" />
-            <Text className="mt-3 text-center text-sm font-semibold text-brand-text">
+          <Card className="w-full items-center p-6 shadow-none">
+            <ActivityIndicator size="large" color={colors.accent} />
+            <Text className="mt-3 text-center text-sm font-semibold text-foreground">
               {busyLabel}
             </Text>
-          </View>
+          </Card>
         </View>
       </Modal>
     </SafeAreaView>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, Pressable, AppState } from "react-native";
+import { AppState, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { AlertTriangle, Check, RefreshCw, X } from "lucide-react-native";
+import { AnimatedPressable, Badge, Button, Card } from "panelui-native";
 import {
   getAllCategories,
   getTransactionsByStatus,
@@ -12,11 +13,21 @@ import {
 } from "@/db";
 import { detectInternalTransfer } from "@/parsers";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { useAppTheme } from "@/theme/ThemeProvider";
 import { formatIdr } from "@/utils/format";
 
+interface CategoryMeta {
+  name: string;
+  icon: string;
+}
+
 export default function DraftsScreen() {
+  const { colors } = useAppTheme();
   const [drafts, setDrafts] = useState<TransactionRow[]>([]);
-  const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
+  const [categoryMap, setCategoryMap] = useState<Record<string, CategoryMeta>>(
+    {}
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAndSync = useCallback(() => {
@@ -24,8 +35,8 @@ export default function DraftsScreen() {
     try {
       ingestPendingNotifications();
       const cats = getAllCategories();
-      const map: Record<string, string> = {};
-      for (const c of cats) map[c.id] = c.name;
+      const map: Record<string, CategoryMeta> = {};
+      for (const c of cats) map[c.id] = { name: c.name, icon: c.icon };
       setCategoryMap(map);
       setDrafts(getTransactionsByStatus("DRAFT", 200));
     } finally {
@@ -59,38 +70,39 @@ export default function DraftsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-brand-bg" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-        <View>
-          <Text className="text-xl font-bold text-brand-text">
+        <View className="flex-1 pr-3">
+          <Text className="text-xl font-extrabold tracking-tight text-foreground">
             Draf Notifikasi
           </Text>
-          <Text className="text-xs text-brand-muted">
+          <Text className="mt-0.5 text-xs text-muted-foreground">
             Konfirmasi atau abaikan sebelum masuk saldo utama
           </Text>
         </View>
-        <Pressable
+        <AnimatedPressable
+          pressScale={0.94}
           onPress={loadAndSync}
-          className="flex-row items-center rounded-xl border border-brand-border bg-brand-surface px-3 py-2 active:opacity-75"
+          className="flex-row items-center rounded-xl border border-border bg-card px-3 py-2"
         >
-          <RefreshCw size={14} color="#10B981" />
-          <Text className="ml-1.5 text-xs font-semibold text-brand-text">
+          <RefreshCw size={14} color={colors.accent} />
+          <Text className="ml-1.5 text-xs font-semibold text-foreground">
             Sync
           </Text>
-        </Pressable>
+        </AnimatedPressable>
       </View>
 
       <View className="flex-1 px-5">
         <FlashList
           data={drafts}
           keyExtractor={(item) => item.id}
-          estimatedItemSize={132}
+          estimatedItemSize={148}
           refreshing={refreshing}
           onRefresh={loadAndSync}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: 28 }}
           ListEmptyComponent={
-            <View className="mt-10 items-center rounded-2xl border border-dashed border-brand-border px-6 py-12">
-              <Text className="text-center text-sm text-brand-muted">
+            <View className="mt-10 items-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12">
+              <Text className="text-center text-sm text-muted-foreground">
                 Tidak ada draf tertunda. Notifikasi dari 5 aplikasi whitelist
                 akan muncul di sini secara otomatis.
               </Text>
@@ -102,37 +114,70 @@ export default function DraftsScreen() {
               `${item.title} ${item.notes}`,
               item.sourceApp
             );
-            const catName =
-              (item.categoryId ? categoryMap[item.categoryId] : undefined) ??
-              "Lainnya";
+            const cat = item.categoryId
+              ? categoryMap[item.categoryId]
+              : undefined;
 
             return (
-              <View className="mb-3 rounded-2xl border border-brand-border bg-brand-surface p-4">
+              <Card className="mb-3 p-4 shadow-none">
                 {isPossibleInternal ? (
-                  <View className="mb-2.5 flex-row items-center self-start rounded-full border border-brand-warn/40 bg-brand-warn/15 px-2.5 py-1">
-                    <AlertTriangle size={12} color="#F59E0B" />
-                    <Text className="ml-1.5 text-[11px] font-bold text-brand-warn">
-                      Possible Internal Transfer
-                    </Text>
+                  <View className="mb-2.5 self-start">
+                    <Badge
+                      size="sm"
+                      variant="warning"
+                      className="rounded-full border px-2.5 py-1"
+                      style={{
+                        backgroundColor: colors.warningSoft,
+                        borderColor: colors.warning,
+                      }}
+                    >
+                      <AlertTriangle size={12} color={colors.warning} />
+                      <Text
+                        className="ml-1 text-[11px] font-bold"
+                        style={{ color: colors.badgeWarmText }}
+                      >
+                        Possible Internal Transfer
+                      </Text>
+                    </Badge>
                   </View>
                 ) : null}
 
                 <View className="flex-row items-start justify-between">
-                  <View className="flex-1 pr-3">
-                    <Text
-                      className="text-base font-bold text-brand-text"
-                      numberOfLines={1}
+                  <View className="flex-1 flex-row items-center pr-3">
+                    <View
+                      className="mr-3 h-10 w-10 items-center justify-center rounded-xl border border-border"
+                      style={{
+                        backgroundColor: isIncome
+                          ? colors.incomeSoft
+                          : colors.surfaceSecondary,
+                      }}
                     >
-                      {item.title}
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-brand-muted">
-                      {catName} • {item.transactionDate.slice(0, 16)}
-                    </Text>
+                      <CategoryIcon
+                        name={cat?.icon}
+                        size={17}
+                        color={isIncome ? colors.income : colors.text}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Text
+                        className="text-[15px] font-bold text-foreground"
+                        numberOfLines={1}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text className="mt-0.5 text-xs text-muted-foreground">
+                        {cat?.name ?? "Lainnya"} •{" "}
+                        {item.transactionDate.slice(0, 16)}
+                      </Text>
+                    </View>
                   </View>
+
                   <Text
-                    className={`text-base font-extrabold ${
-                      isIncome ? "text-brand-accent" : "text-brand-danger"
-                    }`}
+                    className="text-[15px] font-extrabold"
+                    style={{
+                      color: isIncome ? colors.income : colors.expense,
+                      fontVariant: ["tabular-nums"],
+                    }}
                   >
                     {isIncome ? "+" : "-"}
                     {formatIdr(item.amount)}
@@ -141,7 +186,7 @@ export default function DraftsScreen() {
 
                 {item.notes ? (
                   <Text
-                    className="mt-2 text-xs leading-4 text-brand-muted"
+                    className="mt-2.5 text-xs leading-4 text-muted-foreground"
                     numberOfLines={2}
                   >
                     {item.notes}
@@ -149,26 +194,33 @@ export default function DraftsScreen() {
                 ) : null}
 
                 <View className="mt-3.5 flex-row gap-2.5">
-                  <Pressable
+                  <Button
+                    size="sm"
                     onPress={() => handleConfirm(item.id)}
-                    className="flex-1 flex-row items-center justify-center rounded-xl bg-brand-accent py-2.5 active:opacity-80"
+                    className="flex-1 rounded-xl border-0 shadow-none"
+                    style={{ backgroundColor: colors.accent }}
+                    startContent={<Check size={15} color={colors.accentText} />}
                   >
-                    <Check size={15} color="#0B1120" />
-                    <Text className="ml-1.5 text-xs font-bold text-brand-bg">
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: colors.accentText }}
+                    >
                       Konfirmasi
                     </Text>
-                  </Pressable>
-                  <Pressable
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onPress={() => handleIgnore(item.id)}
-                    className="flex-1 flex-row items-center justify-center rounded-xl border border-brand-border bg-brand-card py-2.5 active:opacity-80"
+                    className="flex-1 rounded-xl border-border bg-surface shadow-none"
+                    startContent={<X size={15} color={colors.muted} />}
                   >
-                    <X size={15} color="#94A3B8" />
-                    <Text className="ml-1.5 text-xs font-semibold text-brand-muted">
+                    <Text className="text-xs font-semibold text-muted-foreground">
                       Abaikan
                     </Text>
-                  </Pressable>
+                  </Button>
                 </View>
-              </View>
+              </Card>
             );
           }}
         />

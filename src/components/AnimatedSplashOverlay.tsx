@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import Animated, {
   Easing,
@@ -11,24 +11,27 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BRAND } from "@/constants/theme";
+import { useAppTheme } from "@/theme/ThemeProvider";
+
+const MONGONE_LETTERING = require("../../assets/mongone-lettering.png");
+const MONEYGONE_LETTERING = require("../../assets/moneygone-lettering.png");
 
 interface AnimatedSplashOverlayProps {
   onFinish: () => void;
 }
 
-const TOTAL_EY_WIDTH = 44;
-
 export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) {
+  const { colors } = useAppTheme();
   const reducedMotion = useReducedMotion();
   const finishedRef = useRef(false);
   const nativeHiddenRef = useRef(false);
 
   const overlayOpacity = useSharedValue(1);
-  const wordOpacity = useSharedValue(0);
-  const wordScale = useSharedValue(0.92);
-  const eyWidth = useSharedValue(0);
-  const eyOpacity = useSharedValue(0);
-  const eyTranslateY = useSharedValue(4);
+  const shortOpacity = useSharedValue(0);
+  const shortScale = useSharedValue(0.9);
+  const fullOpacity = useSharedValue(0);
+  const fullScaleX = useSharedValue(0.86);
+  const fullScaleY = useSharedValue(0.95);
   const accentScaleX = useSharedValue(0);
 
   const handleComplete = () => {
@@ -45,11 +48,10 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
 
   useEffect(() => {
     if (reducedMotion) {
-      wordOpacity.value = withTiming(1, { duration: 150 });
-      wordScale.value = 1;
-      eyWidth.value = TOTAL_EY_WIDTH;
-      eyOpacity.value = 1;
-      eyTranslateY.value = 0;
+      shortOpacity.value = 0;
+      fullOpacity.value = withTiming(1, { duration: 150 });
+      fullScaleX.value = 1;
+      fullScaleY.value = 1;
       accentScaleX.value = 1;
       overlayOpacity.value = withDelay(
         250,
@@ -60,38 +62,54 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
       return;
     }
 
-    // Phase 1 (0-400ms): Fade + scale in "MonGone"
-    wordOpacity.value = withTiming(1, {
+    // Phase 1 (0-400ms): Fade + scale in "MonGone" lettering
+    shortOpacity.value = withTiming(1, {
       duration: 380,
       easing: Easing.out(Easing.cubic),
     });
-    wordScale.value = withTiming(1, {
+    shortScale.value = withTiming(1, {
       duration: 400,
       easing: Easing.out(Easing.cubic),
     });
 
-    // Phase 2 (450-1000ms): Morph/extend "MonGone" -> "MoneyGone"
-    eyWidth.value = withDelay(
-      450,
-      withTiming(TOTAL_EY_WIDTH, {
-        duration: 520,
+    // Phase 2 (450-1000ms): Smooth morph/crossfade + horizontal extend "MonGone" -> "MoneyGone"
+    shortOpacity.value = withDelay(
+      460,
+      withTiming(0, {
+        duration: 360,
         easing: Easing.inOut(Easing.cubic),
       })
     );
-    eyOpacity.value = withDelay(
-      520,
-      withTiming(1, {
-        duration: 360,
-        easing: Easing.out(Easing.quad),
+    shortScale.value = withDelay(
+      450,
+      withTiming(1.06, {
+        duration: 420,
+        easing: Easing.inOut(Easing.cubic),
       })
     );
-    eyTranslateY.value = withDelay(
+
+    fullOpacity.value = withDelay(
       480,
-      withTiming(0, {
-        duration: 420,
+      withTiming(1, {
+        duration: 400,
         easing: Easing.out(Easing.cubic),
       })
     );
+    fullScaleX.value = withDelay(
+      460,
+      withTiming(1, {
+        duration: 500,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+    fullScaleY.value = withDelay(
+      460,
+      withTiming(1, {
+        duration: 460,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+
     accentScaleX.value = withDelay(
       620,
       withTiming(1, {
@@ -120,15 +138,14 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
     opacity: overlayOpacity.value,
   }));
 
-  const wordmarkStyle = useAnimatedStyle(() => ({
-    opacity: wordOpacity.value,
-    transform: [{ scale: wordScale.value }],
+  const shortStyle = useAnimatedStyle(() => ({
+    opacity: shortOpacity.value,
+    transform: [{ scale: shortScale.value }],
   }));
 
-  const eyStyle = useAnimatedStyle(() => ({
-    width: eyWidth.value,
-    opacity: eyOpacity.value,
-    transform: [{ translateY: eyTranslateY.value }],
+  const fullStyle = useAnimatedStyle(() => ({
+    opacity: fullOpacity.value,
+    transform: [{ scaleX: fullScaleX.value }, { scaleY: fullScaleY.value }],
   }));
 
   const accentStyle = useAnimatedStyle(() => ({
@@ -139,21 +156,38 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
     <Animated.View
       onLayout={handleLayout}
       pointerEvents="none"
-      style={[styles.overlay, containerStyle]}
+      style={[
+        styles.overlay,
+        { backgroundColor: colors.splashBg },
+        containerStyle,
+      ]}
       accessibilityLabel={BRAND.fullName}
     >
-      <Animated.View style={[styles.wordmarkContainer, wordmarkStyle]}>
-        <View style={styles.wordRow}>
-          <Text style={styles.wordPrimary}>Mon</Text>
-          <Animated.View style={[styles.eyContainer, eyStyle]}>
-            <Text style={styles.wordAccent} numberOfLines={1}>
-              ey
-            </Text>
-          </Animated.View>
-          <Text style={styles.wordPrimary}>Gone</Text>
-        </View>
-        <Animated.View style={[styles.accentBar, accentStyle]} />
-      </Animated.View>
+      <View style={styles.logoStage}>
+        <Animated.View style={[styles.logoLayer, shortStyle]}>
+          <Image
+            source={MONGONE_LETTERING}
+            style={styles.letteringShort}
+            resizeMode="contain"
+          />
+        </Animated.View>
+
+        <Animated.View style={[styles.logoLayer, fullStyle]}>
+          <Image
+            source={MONEYGONE_LETTERING}
+            style={styles.letteringFull}
+            resizeMode="contain"
+          />
+        </Animated.View>
+      </View>
+
+      <Animated.View
+        style={[
+          styles.accentBar,
+          { backgroundColor: colors.accent },
+          accentStyle,
+        ]}
+      />
     </Animated.View>
   );
 }
@@ -161,39 +195,33 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: BRAND.splashBg,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 999,
   },
-  wordmarkContainer: {
+  logoStage: {
+    width: 300,
+    height: 150,
     alignItems: "center",
+    justifyContent: "center",
   },
-  wordRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-  },
-  wordPrimary: {
-    fontSize: 40,
-    fontWeight: "800",
-    letterSpacing: -1,
-    color: "#F8FAFC",
-  },
-  eyContainer: {
-    overflow: "hidden",
+  logoLayer: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
+    justifyContent: "center",
   },
-  wordAccent: {
-    fontSize: 40,
-    fontWeight: "800",
-    letterSpacing: -1,
-    color: "#10B981",
+  letteringShort: {
+    width: 248,
+    height: 136,
+  },
+  letteringFull: {
+    width: 296,
+    height: 148,
   },
   accentBar: {
-    marginTop: 10,
+    marginTop: 6,
     height: 3,
     width: 72,
     borderRadius: 999,
-    backgroundColor: "#10B981",
   },
 });

@@ -5,17 +5,20 @@
     "scheme": "mongone",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/app-icon.png",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
-      "backgroundColor": "#0B1120",
+      "backgroundColor": "#F7F3E9",
       "resizeMode": "contain"
     },
     "android": {
       "package": "com.mongone.app",
+      "icon": "./assets/app-icon.png",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1120"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F7F3E9"
       },
       "intentFilters": [
         {
@@ -39,10 +42,10 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#0B1120",
+          "backgroundColor": "#F7F3E9",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0B1120"
+            "backgroundColor": "#0B0F19"
           }
         }
       ],

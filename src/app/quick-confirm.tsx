@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-} from "react-native";
+import { ActivityIndicator, Image, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
+import { X } from "lucide-react-native";
+import { AnimatedPressable } from "panelui-native";
 import {
   getAllCategories,
   insertTransaction,
@@ -20,8 +16,12 @@ import {
   TransactionForm,
   type TransactionFormValues,
 } from "@/components/TransactionForm";
+import { useAppTheme } from "@/theme/ThemeProvider";
+
+const ICON_M = require("../../assets/icon-m.png");
 
 export default function QuickConfirmScreen() {
+  const { colors } = useAppTheme();
   const { shareIntent, resetShareIntent } = useShareIntentContext();
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -126,30 +126,54 @@ export default function QuickConfirmScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-brand-bg">
-      <View className="flex-row items-center justify-between border-b border-brand-border px-5 py-4">
-        <Text className="text-lg font-bold text-brand-text">
-          Quick Confirmation
-        </Text>
-        <Pressable
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
+        <View className="flex-row items-center">
+          <Image
+            source={ICON_M}
+            style={{ width: 24, height: 24, marginRight: 8 }}
+            resizeMode="contain"
+          />
+          <Text className="text-lg font-extrabold text-foreground">
+            Quick Confirmation
+          </Text>
+        </View>
+        <AnimatedPressable
+          pressScale={0.92}
           onPress={handleClose}
-          className="rounded-lg bg-brand-card px-3 py-1.5 active:opacity-75"
+          className="flex-row items-center rounded-xl border border-border bg-card px-3 py-1.5"
         >
-          <Text className="text-sm font-medium text-brand-muted">Tutup</Text>
-        </Pressable>
+          <X size={15} color={colors.muted} />
+          <Text className="ml-1 text-xs font-semibold text-muted-foreground">
+            Tutup
+          </Text>
+        </AnimatedPressable>
       </View>
 
-      <ScrollView className="flex-1 px-5 py-4" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        className="flex-1 px-5 py-4"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {loading ? (
-          <View className="mb-4 flex-row items-center rounded-xl border border-brand-accent/40 bg-brand-accent/10 p-3.5">
-            <ActivityIndicator size="small" color="#10B981" />
-            <Text className="ml-2.5 text-xs text-brand-accent">
+          <View
+            className="mb-4 flex-row items-center rounded-xl border p-3.5"
+            style={{
+              backgroundColor: colors.incomeSoft,
+              borderColor: colors.accent,
+            }}
+          >
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text
+              className="ml-2.5 text-xs font-semibold"
+              style={{ color: colors.accent }}
+            >
               {statusNote ?? "Memproses..."}
             </Text>
           </View>
         ) : statusNote ? (
-          <View className="mb-4 rounded-xl border border-brand-border bg-brand-surface p-3">
-            <Text className="text-xs text-brand-muted">{statusNote}</Text>
+          <View className="mb-4 rounded-xl border border-border bg-card p-3">
+            <Text className="text-xs text-muted-foreground">{statusNote}</Text>
           </View>
         ) : null}
 

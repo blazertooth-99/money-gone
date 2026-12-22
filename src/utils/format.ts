@@ -1,4 +1,4 @@
-const MONTH_NAMES_ID = [
+export const MONTH_NAMES_ID = [
   "Januari",
   "Februari",
   "Maret",
@@ -11,6 +11,41 @@ const MONTH_NAMES_ID = [
   "Oktober",
   "November",
   "Desember",
+] as const;
+
+export const MONTH_SHORT_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+] as const;
+
+export const DAY_NAMES_ID = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+] as const;
+
+export const DAY_SHORT_ID = [
+  "Min",
+  "Sen",
+  "Sel",
+  "Rab",
+  "Kam",
+  "Jum",
+  "Sab",
 ] as const;
 
 export function formatIdr(amount: number): string {
@@ -34,6 +69,11 @@ export function getCurrentYearMonth(date: Date = new Date()): string {
   return `${date.getFullYear()}-${month}`;
 }
 
+export function getTodayIsoDate(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function shiftYearMonth(yearMonth: string, deltaMonths: number): string {
   const [yStr, mStr] = yearMonth.split("-");
   const year = Number.parseInt(yStr ?? "", 10) || new Date().getFullYear();
@@ -47,6 +87,34 @@ export function formatMonthLabel(yearMonth: string): string {
   const monthIdx = (Number.parseInt(mStr ?? "1", 10) || 1) - 1;
   const name = MONTH_NAMES_ID[monthIdx] ?? mStr ?? "";
   return `${name} ${yStr ?? ""}`.trim();
+}
+
+/** e.g. "2026-12-21" -> "21 DESEMBER 2026" */
+export function formatDateGroupHeader(isoDate: string): string {
+  const datePart = isoDate.slice(0, 10);
+  const [yStr, mStr, dStr] = datePart.split("-");
+  const day = Number.parseInt(dStr ?? "1", 10) || 1;
+  const monthIdx = (Number.parseInt(mStr ?? "1", 10) || 1) - 1;
+  const monthName = (MONTH_NAMES_ID[monthIdx] ?? mStr ?? "").toUpperCase();
+  return `${day} ${monthName} ${yStr ?? ""}`.trim();
+}
+
+/** e.g. "2026-08-23" -> "Selasa, 23 Agustus 2026" */
+export function formatFullDateId(isoDate: string): string {
+  const datePart = isoDate.slice(0, 10);
+  const [yStr, mStr, dStr] = datePart.split("-");
+  const year = Number.parseInt(yStr ?? "", 10) || new Date().getFullYear();
+  const month = Number.parseInt(mStr ?? "", 10) || 1;
+  const day = Number.parseInt(dStr ?? "", 10) || 1;
+  const dt = new Date(year, month - 1, day);
+  const dayName = DAY_NAMES_ID[dt.getDay()] ?? "";
+  const monthName = MONTH_NAMES_ID[month - 1] ?? "";
+  return `${dayName}, ${day} ${monthName} ${year}`;
+}
+
+/** e.g. "2026-12-21 22:26:00" -> "22:26" */
+export function formatTimeShort(isoDateTime: string): string {
+  return isoDateTime.length >= 16 ? isoDateTime.slice(11, 16) : isoDateTime;
 }
 
 export function formatEpochTime(epochMs: number): string {
