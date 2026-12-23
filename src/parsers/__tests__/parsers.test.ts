@@ -182,3 +182,65 @@ describe("internalTransfer & autoCategorizer", () => {
     expect(autoCategorize("Sesuatu yang unik", "EXPENSE")).toBe("cat_exp_other");
   });
 });
+
+describe("long thermal receipt OCR parser", () => {
+  it("prioritizes bottom GRAND TOTAL over subtotal, items, tunai, and kembali", () => {
+    const longReceipt = `
+      ALFAMART JEND SUDIRMAN
+      JL. SUDIRMAN NO 12
+      TELP 021-5551234
+      22/12/2026 19:45
+      INDOMIE GORENG 2x       7.000
+      SUSU ULTRA 1L          19.500
+      ROTI SARI ROTI         14.000
+      KOPI BOTOL              8.500
+      SABUN MANDI            24.000
+      TELUR AYAM 1KG         28.000
+      SUBTOTAL              101.000
+      DISKON MEMBER          -5.000
+      PPN 11%                10.560
+      TOTAL ITEM                  6
+      GRAND TOTAL           Rp 106.560
+      TUNAI                 Rp 150.000
+      KEMBALI               Rp 43.440
+    `;
+    const res = parseReceiptText(longReceipt);
+    expect(res.amount).toBe(106_560);
+    expect(res.title).toBe("ALFAMART JEND SUDIRMAN");
+    expect(res.transactionDate).toBe("2026-12-22 19:45:00");
+    expect(res.adminFee).toBe(0);
+    expect(res.ambiguousTotal).toBe(false);
+    expect(res.notes).toContain("Item:");
+    expect(res.notes).toContain("INDOMIE GORENG");
+  });
+
+  it("handles OCR digit confusions and spaced thousands in total line", () => {
+    const noisyReceipt = `
+      WARUNG PADANG SEDERHANA
+      NASI RENDANG   22.000
+      ES TEH MANIS    5.000
+      TOTAL BAYAR   Rp 27 . 0OO
+      TUNAI         Rp 50.000
+    `;
+    const res = parseReceiptText(noisyReceipt);
+    expect(res.amount).toBe(27_000);
+    expect(res.title).toBe("WARUNG PADANG SEDERHANA");
+  });
+
+  it("flags ambiguousTotal and excludes TUNAI/KEMBALI when total label is missing", () => {
+    const noLabelReceipt = `
+      KEDAI KOPI NUSANTARA
+      ESPRESSO     18.000
+      CROISSANT    24.000
+      42.000
+      TUNAI       100.000
+      KEMBALI      58.000
+    `;
+    const res = parseReceiptText(noLabelReceipt);
+    expect(res.amount).toBe(42_000);
+    expect(res.ambiguousTotal).toBe(true);
+    expect(res.amountCandidates).toContain(42_000);
+    expect(res.amountCandidates).not.toContain(100_000);
+    expect(res.amountCandidates).not.toContain(58_000);
+  });
+});

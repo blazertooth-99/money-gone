@@ -78,7 +78,8 @@ export function resolveReceiptUri(receiptUri: string | null): string | null {
 
 export async function compressAndSaveReceipt(
   sourceUri: string,
-  capturedAt: Date = new Date()
+  capturedAt: Date = new Date(),
+  options?: { skipSourceCleanup?: boolean }
 ): Promise<SavedReceipt> {
   const docRoot = getDocumentRoot();
   const context = ImageManipulator.manipulate(sourceUri).resize({
@@ -130,10 +131,40 @@ export async function compressAndSaveReceipt(
     if (tempCompressedUri) {
       await safeDeleteUri(tempCompressedUri);
     }
-    if (isEphemeralSourceUri(sourceUri, docRoot)) {
+    if (!options?.skipSourceCleanup && isEphemeralSourceUri(sourceUri, docRoot)) {
       await safeDeleteUri(sourceUri);
     }
   }
+}
+
+export async function deleteReceiptFiles(
+  relativePaths: readonly string[]
+): Promise<number> {
+  if (relativePaths.length === 0) return 0;
+  let docRoot: string;
+  try {
+    docRoot = getDocumentRoot();
+  } catch {
+    return 0;
+  }
+
+  let deleted = 0;
+  for (const rel of relativePaths) {
+    if (!rel || rel.startsWith("http://") || rel.startsWith("https://")) {
+      continue;
+    }
+    const absoluteUri = rel.startsWith("file://") ? rel : `${docRoot}${rel}`;
+    try {
+      const info = await FileSystem.getInfoAsync(absoluteUri);
+      if (info.exists && !info.isDirectory) {
+        await FileSystem.deleteAsync(absoluteUri, { idempotent: true });
+        deleted += 1;
+      }
+    } catch {
+      // Ignore individual file deletion errors
+    }
+  }
+  return deleted;
 }
 
 interface CandidateReceiptFile {

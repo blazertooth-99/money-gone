@@ -20,6 +20,9 @@ export interface ParsedTransaction {
   sourceApp: string | null;
   possibleInternalTransfer: boolean;
   confidence: "HIGH" | "MEDIUM" | "LOW";
+  transactionDate?: string | null;
+  amountCandidates?: number[];
+  ambiguousTotal?: boolean;
 }
 
 export interface RawNotificationInput {

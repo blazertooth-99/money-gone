@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { AlertTriangle, Calendar, Check } from "lucide-react-native";
+import { AlertTriangle, Calendar, Check, Trash2 } from "lucide-react-native";
 import { AnimatedPressable, Button, Card } from "panelui-native";
 import type { CategoryRow, TransactionType } from "@/db";
 import { formatIsoDateTime } from "@/db";
@@ -27,7 +27,15 @@ interface TransactionFormProps {
   possibleInternalTransfer?: boolean;
   submitLabel?: string;
   onSubmit: (values: TransactionFormValues) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  secondaryAction?: {
+    label: string;
+    destructive?: boolean;
+    onPress: () => void;
+  };
 }
+
+const ISO_DATE_PREFIX_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/;
 
 export function TransactionForm({
   categories,
@@ -35,6 +43,8 @@ export function TransactionForm({
   possibleInternalTransfer = false,
   submitLabel = "Simpan Transaksi",
   onSubmit,
+  onDirtyChange,
+  secondaryAction,
 }: TransactionFormProps) {
   const { colors } = useAppTheme();
   const [type, setType] = useState<TransactionType>(
@@ -58,6 +68,41 @@ export function TransactionForm({
     initialValues?.receiptUri ?? null
   );
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!onDirtyChange || !initialValues) return;
+    const initType = initialValues.type ?? "EXPENSE";
+    const initAmount = initialValues.amount ? String(initialValues.amount) : "";
+    const initAdmin = initialValues.adminFee ? String(initialValues.adminFee) : "";
+    const initTitle = initialValues.title ?? "";
+    const initCat = initialValues.categoryId ?? null;
+    const initNotes = initialValues.notes ?? "";
+    const initDate = initialValues.transactionDate ?? "";
+    const initReceipt = initialValues.receiptUri ?? null;
+
+    const dirty =
+      type !== initType ||
+      amountText !== initAmount ||
+      adminFeeText !== initAdmin ||
+      title !== initTitle ||
+      categoryId !== initCat ||
+      notes !== initNotes ||
+      (initDate !== "" && transactionDate !== initDate) ||
+      receiptUri !== initReceipt;
+
+    onDirtyChange(dirty);
+  }, [
+    onDirtyChange,
+    initialValues,
+    type,
+    amountText,
+    adminFeeText,
+    title,
+    categoryId,
+    notes,
+    transactionDate,
+    receiptUri,
+  ]);
 
   useEffect(() => {
     if (!initialValues) return;
@@ -93,11 +138,19 @@ export function TransactionForm({
       setError("Nominal harus lebih besar dari Rp 0.");
       return;
     }
+    const trimmedDate = transactionDate.trim() || formatIsoDateTime();
+    if (!ISO_DATE_PREFIX_REGEX.test(trimmedDate)) {
+      setError("Format tanggal harus ISO, contoh: 2026-12-23 14:30:00.");
+      return;
+    }
     setError(null);
     const fallbackCat =
       filteredCategories.find((c) => c.id === categoryId)?.id ??
       filteredCategories[0]?.id ??
       null;
+
+    const normalizedDate =
+      trimmedDate.length === 10 ? `${trimmedDate} 12:00:00` : trimmedDate;
 
     onSubmit({
       type,
@@ -106,7 +159,7 @@ export function TransactionForm({
       title: title.trim() || "Transaksi",
       categoryId: fallbackCat,
       notes: notes.trim(),
-      transactionDate: transactionDate.trim() || formatIsoDateTime(),
+      transactionDate: normalizedDate,
       receiptUri,
     });
   };
@@ -346,6 +399,41 @@ export function TransactionForm({
           {submitLabel}
         </Text>
       </Button>
+
+      {secondaryAction ? (
+        <Button
+          onPress={secondaryAction.onPress}
+          size="md"
+          variant="outline"
+          fullWidth
+          className="mt-3 rounded-2xl shadow-none"
+          style={
+            secondaryAction.destructive
+              ? {
+                  backgroundColor: colors.expenseSoft,
+                  borderColor: colors.expense,
+                }
+              : {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                }
+          }
+          startContent={
+            secondaryAction.destructive ? (
+              <Trash2 size={16} color={colors.expense} />
+            ) : undefined
+          }
+        >
+          <Text
+            className="text-sm font-bold"
+            style={{
+              color: secondaryAction.destructive ? colors.expense : colors.text,
+            }}
+          >
+            {secondaryAction.label}
+          </Text>
+        </Button>
+      ) : null}
     </View>
   );
 }

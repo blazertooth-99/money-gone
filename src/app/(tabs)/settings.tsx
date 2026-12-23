@@ -13,8 +13,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import type { User } from "@react-native-google-signin/google-signin";
 import {
+  AlertCircle,
   BatteryCharging,
   Bell,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CloudUpload,
@@ -34,6 +36,7 @@ import {
 import { AnimatedPressable, Badge, Button, Card, Tabs } from "panelui-native";
 import {
   getLastCapturedAt,
+  isBatteryOptimizationIgnored,
   isPermissionGranted,
   openBatteryOptimizationSettings,
   openNotificationSettings,
@@ -80,6 +83,7 @@ export default function SettingsScreen() {
   const { preference, resolvedTheme, colors, setPreference } = useAppTheme();
 
   const [notifEnabled, setNotifEnabled] = useState(false);
+  const [batteryUnrestricted, setBatteryUnrestricted] = useState(false);
   const [lastCaptured, setLastCaptured] = useState(0);
   const [oldStats, setOldStats] = useState<PurgeStats>({
     fileCount: 0,
@@ -103,6 +107,7 @@ export default function SettingsScreen() {
 
   const refreshStatus = useCallback(async () => {
     setNotifEnabled(isPermissionGranted());
+    setBatteryUnrestricted(isBatteryOptimizationIgnored());
     setLastCaptured(getLastCapturedAt());
     setGoogleUser(getCurrentGoogleUser());
     setLastSyncedAt(getLatestSyncLog()?.lastSyncedAt ?? null);
@@ -576,92 +581,245 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Auto-Capture Notification & OEM Battery Guide */}
-        <Card className="mt-4 p-4 shadow-none">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center">
-              {notifEnabled ? (
-                <ShieldCheck size={20} color={colors.income} />
+        {(() => {
+          const allGranted = notifEnabled && batteryUnrestricted;
+          const partialGranted = notifEnabled !== batteryUnrestricted;
+
+          const badgeLabel = allGranted
+            ? "Aktif"
+            : partialGranted
+              ? "Perlu 1 Izin"
+              : "Nonaktif";
+          const badgeBg = allGranted
+            ? colors.incomeSoft
+            : partialGranted
+              ? colors.warningSoft
+              : colors.surfaceSecondary;
+          const badgeTextColor = allGranted
+            ? colors.income
+            : partialGranted
+              ? colors.badgeWarmText
+              : colors.muted;
+
+          return (
+            <Card className="mt-4 p-4 shadow-none">
+              <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center">
+                  {allGranted ? (
+                    <ShieldCheck size={20} color={colors.income} />
+                  ) : (
+                    <ShieldAlert
+                      size={20}
+                      color={partialGranted ? colors.warning : colors.muted}
+                    />
+                  )}
+                  <Text className="ml-2 text-base font-bold text-foreground">
+                    Auto-Capture Notifikasi
+                  </Text>
+                </View>
+                <Badge
+                  size="sm"
+                  variant={allGranted ? "success" : "warning"}
+                  className="rounded-full px-2.5 py-0.5"
+                  style={{ backgroundColor: badgeBg }}
+                >
+                  <View className="flex-row items-center">
+                    {allGranted ? (
+                      <CheckCircle2
+                        size={12}
+                        color={colors.income}
+                        style={{ marginRight: 4 }}
+                      />
+                    ) : null}
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: badgeTextColor }}
+                    >
+                      {badgeLabel}
+                    </Text>
+                  </View>
+                </Badge>
+              </View>
+
+              <Text className="mt-2 text-xs text-muted-foreground">
+                Terakhir menangkap: {formatEpochTime(lastCaptured)}
+              </Text>
+
+              {allGranted ? (
+                <View
+                  className="mt-3 rounded-xl border p-3"
+                  style={{
+                    backgroundColor: colors.incomeSoft,
+                    borderColor: colors.income,
+                  }}
+                >
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: colors.income }}
+                  >
+                    Aktif memantau notifikasi 5 aplikasi bank/e-wallet
+                  </Text>
+                  <Text className="mt-1 text-xs leading-4 text-muted-foreground">
+                    Transaksi dari m-BCA/myBCA, OCTO Mobile, GoPay, ShopeePay,
+                    dan DANA otomatis masuk ke tab Draf.
+                  </Text>
+
+                  <View className="mt-2.5 gap-1.5">
+                    <AnimatedPressable
+                      pressScale={0.98}
+                      onPress={handleOpenNotifSettings}
+                      className="flex-row items-center justify-between rounded-lg border border-border bg-card px-3 py-2"
+                    >
+                      <View className="flex-row items-center">
+                        <CheckCircle2 size={14} color={colors.income} />
+                        <Text className="ml-2 text-xs font-semibold text-foreground">
+                          Notification Access
+                        </Text>
+                      </View>
+                      <Text
+                        className="text-[11px] font-bold"
+                        style={{ color: colors.income }}
+                      >
+                        Aktif · Ubah
+                      </Text>
+                    </AnimatedPressable>
+
+                    <AnimatedPressable
+                      pressScale={0.98}
+                      onPress={handleOpenBatterySettings}
+                      className="flex-row items-center justify-between rounded-lg border border-border bg-card px-3 py-2"
+                    >
+                      <View className="flex-row items-center">
+                        <CheckCircle2 size={14} color={colors.income} />
+                        <Text className="ml-2 text-xs font-semibold text-foreground">
+                          Baterai (No Restrictions)
+                        </Text>
+                      </View>
+                      <Text
+                        className="text-[11px] font-bold"
+                        style={{ color: colors.income }}
+                      >
+                        Aktif · Ubah
+                      </Text>
+                    </AnimatedPressable>
+                  </View>
+                </View>
               ) : (
-                <ShieldAlert size={20} color={colors.warning} />
+                <View
+                  className="mt-3 rounded-xl border p-3"
+                  style={{
+                    backgroundColor: colors.warningSoft,
+                    borderColor: colors.warning,
+                  }}
+                >
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: colors.badgeWarmText }}
+                  >
+                    {!notifEnabled && !batteryUnrestricted
+                      ? "Izin Notification Access Belum Aktif"
+                      : !notifEnabled
+                        ? "Perlu Mengaktifkan Notification Access"
+                        : "Perlu Mengatur Baterai ke No Restrictions"}
+                  </Text>
+                  <Text className="mt-1 text-xs leading-4 text-muted-foreground">
+                    {!notifEnabled && !batteryUnrestricted
+                      ? "Agar listener 5 aplikasi bank/e-wallet tidak dimatikan sistem saat layar mati, aktifkan Notification Access dan atur baterai MonGone ke No Restrictions."
+                      : !notifEnabled
+                        ? "Pengaturan baterai sudah optimal. Aktifkan Notification Access agar MonGone dapat membaca notifikasi transaksi."
+                        : "Notification Access sudah aktif. Atur baterai MonGone ke No Restrictions agar sistem tidak menghentikan listener saat layar mati."}
+                  </Text>
+
+                  <View className="mt-3 gap-2">
+                    <AnimatedPressable
+                      pressScale={0.98}
+                      onPress={handleOpenNotifSettings}
+                      className="flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+                      style={{
+                        backgroundColor: colors.card,
+                        borderColor: notifEnabled
+                          ? colors.income
+                          : colors.border,
+                      }}
+                    >
+                      <View className="flex-row items-center">
+                        {notifEnabled ? (
+                          <CheckCircle2 size={15} color={colors.income} />
+                        ) : (
+                          <Bell size={15} color={colors.warning} />
+                        )}
+                        <Text className="ml-2 text-xs font-semibold text-foreground">
+                          Notification Access
+                        </Text>
+                      </View>
+                      <View className="flex-row items-center">
+                        {!notifEnabled ? (
+                          <AlertCircle
+                            size={12}
+                            color={colors.warning}
+                            style={{ marginRight: 4 }}
+                          />
+                        ) : null}
+                        <Text
+                          className="text-[11px] font-bold"
+                          style={{
+                            color: notifEnabled
+                              ? colors.income
+                              : colors.badgeWarmText,
+                          }}
+                        >
+                          {notifEnabled ? "Aktif" : "Belum Aktif"}
+                        </Text>
+                      </View>
+                    </AnimatedPressable>
+
+                    <AnimatedPressable
+                      pressScale={0.98}
+                      onPress={handleOpenBatterySettings}
+                      className="flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+                      style={{
+                        backgroundColor: colors.card,
+                        borderColor: batteryUnrestricted
+                          ? colors.income
+                          : colors.border,
+                      }}
+                    >
+                      <View className="flex-row items-center">
+                        {batteryUnrestricted ? (
+                          <CheckCircle2 size={15} color={colors.income} />
+                        ) : (
+                          <BatteryCharging size={15} color={colors.warning} />
+                        )}
+                        <Text className="ml-2 text-xs font-semibold text-foreground">
+                          No Restrictions (Baterai)
+                        </Text>
+                      </View>
+                      <View className="flex-row items-center">
+                        {!batteryUnrestricted ? (
+                          <AlertCircle
+                            size={12}
+                            color={colors.warning}
+                            style={{ marginRight: 4 }}
+                          />
+                        ) : null}
+                        <Text
+                          className="text-[11px] font-bold"
+                          style={{
+                            color: batteryUnrestricted
+                              ? colors.income
+                              : colors.badgeWarmText,
+                          }}
+                        >
+                          {batteryUnrestricted ? "Aktif" : "Belum Aktif"}
+                        </Text>
+                      </View>
+                    </AnimatedPressable>
+                  </View>
+                </View>
               )}
-              <Text className="ml-2 text-base font-bold text-foreground">
-                Auto-Capture Notifikasi
-              </Text>
-            </View>
-            <Badge
-              size="sm"
-              variant={notifEnabled ? "success" : "warning"}
-              className="rounded-full px-2.5 py-0.5"
-              style={{
-                backgroundColor: notifEnabled
-                  ? colors.incomeSoft
-                  : colors.warningSoft,
-              }}
-            >
-              <Text
-                className="text-xs font-bold"
-                style={{
-                  color: notifEnabled ? colors.income : colors.badgeWarmText,
-                }}
-              >
-                {notifEnabled ? "Aktif" : "Nonaktif"}
-              </Text>
-            </Badge>
-          </View>
-
-          <Text className="mt-2 text-xs text-muted-foreground">
-            Terakhir menangkap: {formatEpochTime(lastCaptured)}
-          </Text>
-
-          <View
-            className="mt-3 rounded-xl border p-3"
-            style={{
-              backgroundColor: colors.warningSoft,
-              borderColor: colors.warning,
-            }}
-          >
-            <Text
-              className="text-xs font-semibold"
-              style={{ color: colors.badgeWarmText }}
-            >
-              {notifEnabled
-                ? "Panduan Baterai OEM (Xiaomi / Oppo / Vivo / Samsung)"
-                : "Izin Notification Access Belum Aktif"}
-            </Text>
-            <Text className="mt-1 text-xs leading-4 text-muted-foreground">
-              Agar listener 5 aplikasi bank/e-wallet tidak dimatikan sistem saat
-              layar mati, aktifkan Notification Access dan atur baterai MonGone
-              ke No Restrictions.
-            </Text>
-
-            <View className="mt-3 flex-row gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onPress={handleOpenNotifSettings}
-                className="flex-1 rounded-xl border-border bg-card shadow-none"
-                startContent={<Bell size={14} color={colors.accent} />}
-              >
-                <Text className="text-xs font-semibold text-foreground">
-                  Notification Access
-                </Text>
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onPress={handleOpenBatterySettings}
-                className="flex-1 rounded-xl border-border bg-card shadow-none"
-                startContent={
-                  <BatteryCharging size={14} color={colors.warning} />
-                }
-              >
-                <Text className="text-xs font-semibold text-foreground">
-                  No Restrictions
-                </Text>
-              </Button>
-            </View>
-          </View>
-        </Card>
+            </Card>
+          );
+        })()}
 
         {/* Storage Hygiene */}
         <Card className="mt-4 p-4 shadow-none">

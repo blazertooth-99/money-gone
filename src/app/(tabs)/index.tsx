@@ -18,11 +18,13 @@ import {
   getAllCategories,
   getConfirmedTransactionsByPeriod,
   getMonthlySummary,
+  type CategoryRow,
   type PeriodSummary,
   type TransactionRow,
 } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
 import { TransactionCard } from "@/components/TransactionCard";
+import { TransactionEditModal } from "@/components/TransactionEditModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import {
   formatIdr,
@@ -50,13 +52,16 @@ export default function DashboardScreen() {
     count: 0,
   });
   const [recent, setRecent] = useState<TransactionRow[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryMeta>>(
     {}
   );
+  const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(() => {
     const cats = getAllCategories();
+    setCategories(cats);
     const map: Record<string, CategoryMeta> = {};
     for (const c of cats) {
       map[c.id] = { name: c.name, icon: c.icon };
@@ -320,6 +325,7 @@ export default function DashboardScreen() {
                     item={item}
                     categoryName={cat?.name ?? "Lainnya"}
                     categoryIcon={cat?.icon}
+                    onPress={(tx) => setEditingTx(tx)}
                   />
                 );
               })
@@ -327,6 +333,13 @@ export default function DashboardScreen() {
           </View>
         </Animated.View>
       </ScrollView>
+
+      <TransactionEditModal
+        transaction={editingTx}
+        categories={categories}
+        onClose={() => setEditingTx(null)}
+        onSaved={loadData}
+      />
     </SafeAreaView>
   );
 }

@@ -59,6 +59,7 @@ export default function QuickConfirmScreen() {
             title: ocr.parsed.title,
             categoryId: ocr.parsed.categoryId,
             notes: ocr.parsed.notes,
+            transactionDate: ocr.parsed.transactionDate ?? undefined,
             receiptUri: ocr.savedReceipt?.relativePath ?? null,
           });
           setStatusNote(

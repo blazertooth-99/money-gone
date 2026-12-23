@@ -323,6 +323,74 @@ export function deleteTransaction(id: string): void {
   db.delete(transactions).where(eq(transactions.id, id)).run();
 }
 
+export interface BatchDeleteResult {
+  deletedCount: number;
+  orphanReceiptUris: string[];
+}
+
+export function deleteTransactionsBatch(
+  ids: readonly string[]
+): BatchDeleteResult {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { deletedCount: 0, orphanReceiptUris: [] };
+  }
+
+  let deletedCount = 0;
+  const orphanReceiptUris: string[] = [];
+
+  db.transaction((tx) => {
+    const candidateReceipts = new Set<string>();
+    const chunkSize = 100;
+
+    for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+      const chunk = uniqueIds.slice(i, i + chunkSize);
+      const rows = tx
+        .select({ receiptUri: transactions.receiptUri })
+        .from(transactions)
+        .where(inArray(transactions.id, chunk))
+        .all();
+
+      for (const row of rows) {
+        if (row.receiptUri) {
+          candidateReceipts.add(row.receiptUri);
+        }
+      }
+
+      const res = tx
+        .delete(transactions)
+        .where(inArray(transactions.id, chunk))
+        .run();
+      deletedCount += res.changes;
+    }
+
+    if (candidateReceipts.size > 0) {
+      const receiptList = Array.from(candidateReceipts);
+      const stillReferenced = new Set<string>();
+
+      for (let i = 0; i < receiptList.length; i += chunkSize) {
+        const chunk = receiptList.slice(i, i + chunkSize);
+        const refs = tx
+          .select({ receiptUri: transactions.receiptUri })
+          .from(transactions)
+          .where(inArray(transactions.receiptUri, chunk))
+          .all();
+        for (const r of refs) {
+          if (r.receiptUri) stillReferenced.add(r.receiptUri);
+        }
+      }
+
+      for (const uri of receiptList) {
+        if (!stillReferenced.has(uri)) {
+          orphanReceiptUris.push(uri);
+        }
+      }
+    }
+  });
+
+  return { deletedCount, orphanReceiptUris };
+}
+
 export function clearReceiptUris(relativePaths: readonly string[]): number {
   if (relativePaths.length === 0) return 0;
   let updated = 0;

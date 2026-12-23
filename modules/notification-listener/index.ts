@@ -11,6 +11,7 @@ export interface PendingNotification {
 
 interface NativeNotificationListenerModule {
   isPermissionGranted(): boolean;
+  isBatteryOptimizationIgnored(): boolean;
   openNotificationSettings(): boolean;
   openBatteryOptimizationSettings(): boolean;
   getPendingNotifications(): PendingNotification[];
@@ -28,6 +29,15 @@ export function isPermissionGranted(): boolean {
   if (!nativeModule) return false;
   try {
     return nativeModule.isPermissionGranted();
+  } catch {
+    return false;
+  }
+}
+
+export function isBatteryOptimizationIgnored(): boolean {
+  if (!nativeModule) return false;
+  try {
+    return nativeModule.isBatteryOptimizationIgnored();
   } catch {
     return false;
   }

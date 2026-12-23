@@ -12,7 +12,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { Camera, Image as ImageIcon, Mic, Square } from "lucide-react-native";
+import { AlertTriangle, Camera, Image as ImageIcon, Mic, Square } from "lucide-react-native";
 import { AnimatedPressable, Button, Card, Tabs } from "panelui-native";
 import {
   getAllCategories,
@@ -33,6 +33,7 @@ import {
   type TransactionFormValues,
 } from "@/components/TransactionForm";
 import { useAppTheme } from "@/theme/ThemeProvider";
+import { formatIdr } from "@/utils/format";
 
 const ICON_M = require("../../../assets/icon-m.png");
 
@@ -53,6 +54,9 @@ export default function AddTransactionScreen() {
   const [transcript, setTranscript] = useState("");
   const [processingOcr, setProcessingOcr] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [ocrWarning, setOcrWarning] = useState<string | null>(null);
+  const [amountCandidates, setAmountCandidates] = useState<number[]>([]);
+  const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
 
   useEffect(() => {
     if (
@@ -165,7 +169,10 @@ export default function AddTransactionScreen() {
       if (result.canceled || !result.assets[0]?.uri) return;
 
       setProcessingOcr(true);
-      setStatusMessage("Mengompresi gambar (1280px) & membaca teks nota...");
+      setOcrWarning(null);
+      setAmountCandidates([]);
+      setSelectedCandidate(null);
+      setStatusMessage("Membaca teks nota resolusi tinggi & mengarsipkan foto...");
 
       const ocr = await scanReceiptFromImage(result.assets[0].uri, {
         categories,
@@ -174,6 +181,9 @@ export default function AddTransactionScreen() {
       if (ocr.parsed) {
         setInputSource(ocr.parsed.inputSource);
         setPossibleInternal(ocr.parsed.possibleInternalTransfer);
+        setAmountCandidates(ocr.amountCandidates);
+        setSelectedCandidate(ocr.parsed.amount > 0 ? ocr.parsed.amount : null);
+        setOcrWarning(ocr.warning);
         setPrefill({
           type: ocr.parsed.type,
           amount: ocr.parsed.amount,
@@ -181,21 +191,25 @@ export default function AddTransactionScreen() {
           title: ocr.parsed.title,
           categoryId: ocr.parsed.categoryId,
           notes: ocr.parsed.notes,
+          transactionDate: ocr.parsed.transactionDate ?? undefined,
           receiptUri: ocr.savedReceipt?.relativePath ?? null,
         });
         setStatusMessage(
           ocr.fallbackManual
             ? "Foto nota tersimpan, nominal belum terbaca otomatis. Silakan isi manual."
-            : "Nota berhasil dipindai! Periksa data lalu simpan."
+            : ocr.ambiguousTotal
+              ? "Nota dipindai. Periksa kandidat nominal total di bawah sebelum menyimpan."
+              : "Nota berhasil dipindai! Periksa data lalu simpan."
         );
       } else {
         setInputSource("OCR_PHYSICAL");
+        setOcrWarning(
+          ocr.error ?? "OCR gagal. Foto tersimpan, silakan isi data manual."
+        );
         setPrefill({
           receiptUri: ocr.savedReceipt?.relativePath ?? null,
         });
-        setStatusMessage(
-          ocr.error ?? "OCR gagal. Foto tersimpan, silakan isi data manual."
-        );
+        setStatusMessage(null);
       }
     } catch {
       setStatusMessage("Gagal membuka gambar. Silakan isi transaksi manual.");
@@ -220,6 +234,9 @@ export default function AddTransactionScreen() {
     });
     setTranscript("");
     setStatusMessage(null);
+    setOcrWarning(null);
+    setAmountCandidates([]);
+    setSelectedCandidate(null);
     setPossibleInternal(false);
     Alert.alert("Tersimpan", "Transaksi berhasil dicatat.");
     router.push("/(tabs)");
@@ -350,12 +367,69 @@ export default function AddTransactionScreen() {
               className="ml-2.5 text-xs font-semibold"
               style={{ color: colors.accent }}
             >
-              Mengompresi foto & memindai teks nota...
+              Memindai teks nota &amp; menyimpan arsip foto...
             </Text>
           </Animated.View>
         ) : null}
 
-        {statusMessage && !processingOcr ? (
+        {ocrWarning && !processingOcr ? (
+          <View
+            className="mb-4 rounded-xl border p-3.5"
+            style={{
+              backgroundColor: colors.warningSoft,
+              borderColor: colors.warning,
+            }}
+          >
+            <View className="flex-row items-start">
+              <AlertTriangle size={16} color={colors.warning} style={{ marginTop: 1 }} />
+              <Text
+                className="ml-2 flex-1 text-xs leading-4 font-medium"
+                style={{ color: colors.badgeWarmText }}
+              >
+                {ocrWarning}
+              </Text>
+            </View>
+            {amountCandidates.length > 1 ? (
+              <View className="mt-2.5">
+                <Text className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
+                  Kandidat nominal total (ketuk untuk memilih):
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {amountCandidates.map((cand) => {
+                    const isPicked = selectedCandidate === cand;
+                    return (
+                      <AnimatedPressable
+                        key={cand}
+                        pressScale={0.95}
+                        onPress={() => {
+                          setSelectedCandidate(cand);
+                          setPrefill({ amount: cand });
+                        }}
+                        className="rounded-lg border px-2.5 py-1.5"
+                        style={{
+                          backgroundColor: isPicked ? colors.primary : colors.card,
+                          borderColor: isPicked ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text
+                          className="text-xs font-bold"
+                          style={{
+                            color: isPicked ? colors.primaryText : colors.text,
+                            fontVariant: ["tabular-nums"],
+                          }}
+                        >
+                          {formatIdr(cand)}
+                        </Text>
+                      </AnimatedPressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {statusMessage && !processingOcr && !ocrWarning ? (
           <View className="mb-4 rounded-xl border border-border bg-card p-3">
             <Text className="text-xs text-muted-foreground">
               {statusMessage}

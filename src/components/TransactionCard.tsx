@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { Check, MoreVertical } from "lucide-react-native";
 import { AnimatedPressable, Badge } from "panelui-native";
 import type { InputSource, TransactionRow } from "@/db";
 import { resolveReceiptUri } from "@/services/receiptStorage";
@@ -12,11 +13,15 @@ interface TransactionCardProps {
   categoryName: string;
   categoryIcon?: string | null;
   compactTime?: boolean;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onPress?: (item: TransactionRow) => void;
+  onPressMenu?: (item: TransactionRow) => void;
   onPressReceipt?: (uri: string) => void;
   onLongPress?: (item: TransactionRow) => void;
 }
 
-function getSourceBadgeMeta(
+export function getSourceBadgeMeta(
   source: InputSource
 ): { label: string; tone: "warm" | "teal" } {
   switch (source) {
@@ -41,6 +46,10 @@ export function TransactionCard({
   categoryName,
   categoryIcon,
   compactTime = false,
+  selectionMode = false,
+  selected = false,
+  onPress,
+  onPressMenu,
   onPressReceipt,
   onLongPress,
 }: TransactionCardProps) {
@@ -55,12 +64,39 @@ export function TransactionCard({
   return (
     <AnimatedPressable
       pressScale={0.985}
+      onPress={() => onPress?.(item)}
       onLongPress={() => onLongPress?.(item)}
-      className="mb-2.5 flex-row items-center rounded-2xl border border-border bg-card px-3.5 py-3"
+      className="mb-2.5 flex-row items-center rounded-2xl border bg-card px-3.5 py-3"
+      style={{
+        borderColor: selected ? colors.accent : colors.border,
+        backgroundColor: selected ? colors.incomeSoft : colors.card,
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}, ${isIncome ? "pemasukan" : "pengeluaran"} ${formatIdr(item.amount)}`}
     >
+      {selectionMode ? (
+        <View
+          className="mr-3 h-6 w-6 items-center justify-center rounded-lg border"
+          style={{
+            backgroundColor: selected ? colors.accent : colors.surface,
+            borderColor: selected ? colors.accent : colors.borderStrong,
+          }}
+        >
+          {selected ? (
+            <Check size={14} color={colors.accentText} strokeWidth={2.8} />
+          ) : null}
+        </View>
+      ) : null}
+
       {resolvedReceipt ? (
         <Pressable
-          onPress={() => onPressReceipt?.(resolvedReceipt)}
+          onPress={() => {
+            if (selectionMode) {
+              onPress?.(item);
+            } else {
+              onPressReceipt?.(resolvedReceipt);
+            }
+          }}
           className="mr-3 overflow-hidden rounded-xl border border-border bg-surface-secondary"
         >
           <Image
@@ -88,7 +124,7 @@ export function TransactionCard({
         </View>
       )}
 
-      <View className="flex-1 pr-2.5">
+      <View className="flex-1 pr-2">
         <Text
           className="text-[15px] font-semibold text-foreground"
           numberOfLines={1}
@@ -152,6 +188,18 @@ export function TransactionCard({
           </Badge>
         </View>
       </View>
+
+      {!selectionMode && onPressMenu ? (
+        <Pressable
+          onPress={() => onPressMenu(item)}
+          hitSlop={10}
+          className="ml-2 h-9 w-7 items-center justify-center rounded-lg"
+          accessibilityLabel={`Menu aksi untuk ${item.title}`}
+          accessibilityRole="button"
+        >
+          <MoreVertical size={16} color={colors.muted} />
+        </Pressable>
+      ) : null}
     </AnimatedPressable>
   );
 }

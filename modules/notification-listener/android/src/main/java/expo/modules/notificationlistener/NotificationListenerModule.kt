@@ -2,9 +2,11 @@ package expo.modules.notificationlistener
 
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -26,6 +28,16 @@ class NotificationListenerModule : Module() {
           component.packageName == expectedComponent.packageName &&
           component.className == expectedComponent.className
       }
+    }
+
+    Function("isBatteryOptimizationIgnored") {
+      val context = appContext.reactContext ?: return@Function false
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        return@Function true
+      }
+      val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        ?: return@Function false
+      pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     Function("openNotificationSettings") {

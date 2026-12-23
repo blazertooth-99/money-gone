@@ -22,6 +22,82 @@ const SLANG_AMOUNT_REGEX =
 
 const BARE_THOUSANDS_REGEX = /\b(\d{1,3}(?:\.\d{3})+)(?:,(\d{2}))?\b/g;
 
+const OCR_CURRENCY_REGEX =
+  /(?:r[pP]\.?|idr)\s*([0-9OoIl|SsBb]{1,3}(?:\s*[.,]\s*[0-9OoIl|SsBb]{3})+|[0-9OoIl|SsBb]{3,9})(?:[.,]([0-9OoIl|]{1,2}))?(?!\d)/gi;
+
+const OCR_THOUSANDS_REGEX =
+  /(?:^|[^\d])([0-9OoIl|SsBb]{1,3}(?:\s*[.,]\s*[0-9OoIl|SsBb]{3})+)(?:[.,]([0-9OoIl|]{1,2}))?(?=$|[^\d])/g;
+
+const OCR_SPACED_THOUSANDS_REGEX =
+  /(?:^|[^\d])([1-9][0-9OoIl|]{0,2}\s+[0-9OoIl|]{3}(?:\s+[0-9OoIl|]{3})?)(?=$|[^\d])/g;
+
+function fixOcrNumericChars(raw: string): string {
+  return raw
+    .replace(/[Oo]/g, "0")
+    .replace(/[Il|]/g, "1")
+    .replace(/[Ss]/g, "5")
+    .replace(/[B]/g, "8");
+}
+
+export function normalizeOcrNumericToken(raw: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) return 0;
+
+  // Only convert OCR lookalike letters when token already contains digits or separators
+  if (!/\d/.test(trimmed)) return 0;
+
+  const fixed = fixOcrNumericChars(trimmed)
+    .replace(/\s*([.,])\s*/g, "$1")
+    .replace(/\s+/g, "");
+
+  return normalizeFormattedInteger(fixed);
+}
+
+export function extractAmountsFromOcrLine(line: string): number[] {
+  const results: number[] = [];
+  const pushValid = (n: number) => {
+    // Filter out tiny quantities (<100) and absurd IDs/barcodes (>500M)
+    if (n >= 100 && n <= 500_000_000) {
+      results.push(n);
+    }
+  };
+
+  // 1. Explicit Rp / IDR tokens (with OCR typo tolerance)
+  OCR_CURRENCY_REGEX.lastIndex = 0;
+  let m: RegExpExecArray | null = OCR_CURRENCY_REGEX.exec(line);
+  while (m !== null) {
+    if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
+    m = OCR_CURRENCY_REGEX.exec(line);
+  }
+  if (results.length > 0) return results;
+
+  // 2. Thousand-separated numbers (e.g. 12.500, 12,500, 12 . 500, 12.5OO)
+  OCR_THOUSANDS_REGEX.lastIndex = 0;
+  m = OCR_THOUSANDS_REGEX.exec(line);
+  while (m !== null) {
+    if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
+    m = OCR_THOUSANDS_REGEX.exec(line);
+  }
+  if (results.length > 0) return results;
+
+  // 3. Space-separated thousands (e.g. "TOTAL 12 500")
+  OCR_SPACED_THOUSANDS_REGEX.lastIndex = 0;
+  m = OCR_SPACED_THOUSANDS_REGEX.exec(line);
+  while (m !== null) {
+    if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
+    m = OCR_SPACED_THOUSANDS_REGEX.exec(line);
+  }
+  if (results.length > 0) return results;
+
+  // 4. Fallback plain integer at end of line (e.g. "TOTAL 25000")
+  const trailingPlain = /(?:^|\s)([1-9]\d{2,7})(?:[.,]\d{2})?\s*$/.exec(line.trim());
+  if (trailingPlain?.[1]) {
+    pushValid(Number.parseInt(trailingPlain[1], 10) || 0);
+  }
+
+  return results;
+}
+
 export function normalizeFormattedInteger(raw: string): number {
   const cleaned = raw.trim().replace(/\s+/g, "");
   if (!cleaned) return 0;

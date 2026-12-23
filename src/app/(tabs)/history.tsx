@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  BackHandler,
   Image as RNImage,
   Modal,
   Pressable,
@@ -17,21 +18,25 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import {
   ArrowUpDown,
   CalendarDays,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   LayoutList,
   Search,
+  Trash2,
   X,
 } from "lucide-react-native";
 import { AnimatedPressable, Card, Tabs } from "panelui-native";
 import {
-  deleteTransaction,
+  deleteTransactionsBatch,
   getAllCategories,
   getConfirmedTransactionsByPeriod,
   type CategoryRow,
   type TransactionRow,
 } from "@/db";
+import { deleteReceiptFiles } from "@/services/receiptStorage";
 import { TransactionCard } from "@/components/TransactionCard";
+import { TransactionEditModal } from "@/components/TransactionEditModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import {
   DAY_SHORT_ID,
@@ -39,6 +44,7 @@ import {
   MONTH_SHORT_ID,
   formatDateGroupHeader,
   formatFullDateId,
+  formatIdr,
   formatMonthLabel,
   getCurrentYearMonth,
   getTodayIsoDate,
@@ -139,6 +145,9 @@ export default function HistoryScreen() {
     {}
   );
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
   const activeYear = yearMonth.slice(0, 4);
 
@@ -290,18 +299,146 @@ export default function HistoryScreen() {
     return sortTransactions(base, sortBy);
   }, [calendarScope, monthItems, selectedDate, matchesSearch, sortBy]);
 
-  const handleLongPress = (tx: TransactionRow) => {
-    Alert.alert("Hapus Transaksi", `Hapus "${tx.title}" dari riwayat?`, [
-      { text: "Batal", style: "cancel" },
-      {
-        text: "Hapus",
-        style: "destructive",
-        onPress: () => {
-          deleteTransaction(tx.id);
-          loadHistory();
+  const exitSelectionMode = useCallback(() => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }, []);
+
+  useEffect(() => {
+    if (!selectionMode) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      exitSelectionMode();
+      return true;
+    });
+    return () => sub.remove();
+  }, [selectionMode, exitSelectionMode]);
+
+  const activeVisibleItems =
+    viewMode === "list" ? filteredListItems : calendarDetailItems;
+
+  const visibleSelectedCount = useMemo(() => {
+    if (selectedIds.size === 0) return 0;
+    let count = 0;
+    for (const tx of activeVisibleItems) {
+      if (selectedIds.has(tx.id)) count += 1;
+    }
+    return count;
+  }, [activeVisibleItems, selectedIds]);
+
+  const allVisibleSelected =
+    activeVisibleItems.length > 0 &&
+    visibleSelectedCount === activeVisibleItems.length;
+
+  const selectedSummary = useMemo(() => {
+    const allKnown = new Map<string, TransactionRow>();
+    for (const tx of monthItems) allKnown.set(tx.id, tx);
+    for (const tx of yearItems) allKnown.set(tx.id, tx);
+    let totalAmount = 0;
+    let count = 0;
+    for (const id of selectedIds) {
+      const tx = allKnown.get(id);
+      if (tx) {
+        totalAmount += tx.amount;
+        count += 1;
+      }
+    }
+    return { count, totalAmount };
+  }, [selectedIds, monthItems, yearItems]);
+
+  const toggleSelectItem = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleToggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(activeVisibleItems.map((tx) => tx.id)));
+    }
+  };
+
+  const confirmDeleteSingle = (tx: TransactionRow) => {
+    const sign = tx.type === "INCOME" ? "+" : "-";
+    Alert.alert(
+      "Hapus Transaksi",
+      `Hapus "${tx.title}" (${sign}${formatIdr(tx.amount)})?`,
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Hapus",
+          style: "destructive",
+          onPress: async () => {
+            const { orphanReceiptUris } = deleteTransactionsBatch([tx.id]);
+            if (orphanReceiptUris.length > 0) {
+              await deleteReceiptFiles(orphanReceiptUris);
+            }
+            loadHistory();
+          },
         },
+      ]
+    );
+  };
+
+  const handleConfirmBatchDelete = () => {
+    if (selectedSummary.count === 0) return;
+    const idsToDelete = Array.from(selectedIds);
+    Alert.alert(
+      "Hapus Transaksi Terpilih",
+      `Hapus ${selectedSummary.count} transaksi (Total ${formatIdr(selectedSummary.totalAmount)})? Tindakan ini tidak dapat dibatalkan.`,
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: `Hapus (${selectedSummary.count})`,
+          style: "destructive",
+          onPress: async () => {
+            const { orphanReceiptUris } = deleteTransactionsBatch(idsToDelete);
+            if (orphanReceiptUris.length > 0) {
+              await deleteReceiptFiles(orphanReceiptUris);
+            }
+            exitSelectionMode();
+            loadHistory();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleItemPress = (tx: TransactionRow) => {
+    if (selectionMode) {
+      toggleSelectItem(tx.id);
+    } else {
+      setEditingTx(tx);
+    }
+  };
+
+  const handleItemMenu = (tx: TransactionRow) => {
+    const sign = tx.type === "INCOME" ? "+" : "-";
+    Alert.alert(tx.title, `${sign}${formatIdr(tx.amount)}`, [
+      {
+        text: "Edit Transaksi",
+        onPress: () => setEditingTx(tx),
       },
+      {
+        text: "Hapus Transaksi",
+        style: "destructive",
+        onPress: () => confirmDeleteSingle(tx),
+      },
+      { text: "Batal", style: "cancel" },
     ]);
+  };
+
+  const handleLongPress = (tx: TransactionRow) => {
+    if (!selectionMode) {
+      setSelectionMode(true);
+      setSelectedIds(new Set([tx.id]));
+    } else {
+      toggleSelectItem(tx.id);
+    }
   };
 
   const selectedDayNum = selectedDate.startsWith(yearMonth)
@@ -334,6 +471,40 @@ export default function HistoryScreen() {
           </View>
 
           <View className="flex-row items-center gap-2">
+            {activeVisibleItems.length > 0 ? (
+              <AnimatedPressable
+                pressScale={0.94}
+                onPress={() => {
+                  if (selectionMode) {
+                    exitSelectionMode();
+                  } else {
+                    setSelectionMode(true);
+                  }
+                }}
+                className="flex-row items-center rounded-xl border px-2.5 py-1.5"
+                style={{
+                  backgroundColor: selectionMode ? colors.primary : colors.card,
+                  borderColor: selectionMode ? colors.primary : colors.border,
+                }}
+                accessibilityLabel={
+                  selectionMode ? "Keluar mode pilih" : "Pilih beberapa transaksi"
+                }
+              >
+                <CheckSquare
+                  size={14}
+                  color={selectionMode ? colors.primaryText : colors.muted}
+                />
+                <Text
+                  className="ml-1 text-xs font-semibold"
+                  style={{
+                    color: selectionMode ? colors.primaryText : colors.text,
+                  }}
+                >
+                  {selectionMode ? "Selesai" : "Pilih"}
+                </Text>
+              </AnimatedPressable>
+            ) : null}
+
             {viewMode === "list" ? (
               <View className="flex-row items-center rounded-full border border-border bg-card px-1 py-0.5">
                 <AnimatedPressable
@@ -579,6 +750,10 @@ export default function HistoryScreen() {
                     categoryName={cat?.name ?? "Lainnya"}
                     categoryIcon={cat?.icon}
                     compactTime
+                    selectionMode={selectionMode}
+                    selected={selectedIds.has(item.tx.id)}
+                    onPress={handleItemPress}
+                    onPressMenu={handleItemMenu}
                     onPressReceipt={(uri) => setPreviewUri(uri)}
                     onLongPress={handleLongPress}
                   />
@@ -901,6 +1076,10 @@ export default function HistoryScreen() {
                     categoryName={cat?.name ?? "Lainnya"}
                     categoryIcon={cat?.icon}
                     compactTime={calendarScope === "day"}
+                    selectionMode={selectionMode}
+                    selected={selectedIds.has(tx.id)}
+                    onPress={handleItemPress}
+                    onPressMenu={handleItemMenu}
                     onPressReceipt={(uri) => setPreviewUri(uri)}
                     onLongPress={handleLongPress}
                   />
@@ -910,6 +1089,75 @@ export default function HistoryScreen() {
           </ScrollView>
         </Animated.View>
       )}
+
+      {/* Multi-Select Contextual Action Bar (docked above bottom tabs) */}
+      {selectionMode ? (
+        <View
+          className="flex-row items-center justify-between border-t border-border px-4 py-3"
+          style={{ backgroundColor: colors.card }}
+        >
+          <View className="flex-row items-center">
+            <AnimatedPressable
+              pressScale={0.92}
+              onPress={exitSelectionMode}
+              className="mr-2.5 h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface"
+              accessibilityLabel="Batalkan pilihan"
+            >
+              <X size={16} color={colors.text} />
+            </AnimatedPressable>
+            <View>
+              <Text className="text-xs font-bold text-foreground">
+                {selectedSummary.count} dipilih
+              </Text>
+              <Pressable onPress={handleToggleSelectAll} hitSlop={6}>
+                <Text
+                  className="mt-0.5 text-[11px] font-semibold"
+                  style={{ color: colors.accent }}
+                >
+                  {allVisibleSelected ? "Batal Pilih Semua" : "Pilih Semua"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <AnimatedPressable
+            pressScale={0.96}
+            disabled={selectedSummary.count === 0}
+            onPress={handleConfirmBatchDelete}
+            className="flex-row items-center rounded-xl px-4 py-2.5"
+            style={{
+              backgroundColor:
+                selectedSummary.count > 0 ? colors.expense : colors.surfaceSecondary,
+              opacity: selectedSummary.count > 0 ? 1 : 0.6,
+            }}
+            accessibilityLabel={`Hapus ${selectedSummary.count} transaksi`}
+          >
+            <Trash2
+              size={15}
+              color={
+                selectedSummary.count > 0 ? colors.accentText : colors.muted
+              }
+            />
+            <Text
+              className="ml-1.5 text-xs font-bold"
+              style={{
+                color:
+                  selectedSummary.count > 0 ? colors.accentText : colors.muted,
+              }}
+            >
+              Hapus ({selectedSummary.count})
+            </Text>
+          </AnimatedPressable>
+        </View>
+      ) : null}
+
+      {/* Detail & Edit Transaction Modal */}
+      <TransactionEditModal
+        transaction={editingTx}
+        categories={categories}
+        onClose={() => setEditingTx(null)}
+        onSaved={loadHistory}
+      />
 
       {/* Fullscreen Receipt Preview Modal */}
       <Modal

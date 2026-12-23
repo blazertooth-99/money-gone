@@ -7,12 +7,12 @@
 **Local-first Android personal finance tracker — zero backend, zero subscription, full data ownership.**
 
 [![Latest Release](https://img.shields.io/github/v/release/blazertooth-99/money-gone?style=flat-square&color=2A7F62&label=Release)](https://github.com/blazertooth-99/money-gone/releases/latest)
-[![Download APK](https://img.shields.io/badge/Download-Android%20APK-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.1.0/MoneyGone-v1.1.0-android.apk)
+[![Download APK](https://img.shields.io/badge/Download-Android%20APK-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
 
-[Download APK (v1.1.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.1.0/MoneyGone-v1.1.0-android.apk) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture) · [Build from Source](#local-development--build-from-source)
+[Download APK (v1.2.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture) · [Build from Source](#local-development--build-from-source)
 
 </div>
 
@@ -31,11 +31,11 @@
 
 | Artifact | Version | Target | Download |
 | :--- | :--- | :--- | :--- |
-| **MoneyGone Release APK** | `v1.1.0` | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.1.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.1.0/MoneyGone-v1.1.0-android.apk) |
+| **MoneyGone Release APK** | `v1.2.0` | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.2.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) |
 | **Release Notes & History** | All | — | [View GitHub Releases](https://github.com/blazertooth-99/money-gone/releases) |
 
 ### Sideload Installation Steps
-1. Download [`MoneyGone-v1.1.0-android.apk`](https://github.com/blazertooth-99/money-gone/releases/download/v1.1.0/MoneyGone-v1.1.0-android.apk) on your Android device (or install via ADB: `adb install -r MoneyGone-v1.1.0-android.apk`).
+1. Download [`MoneyGone-v1.2.0-android.apk`](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) on your Android device (or install via ADB: `adb install -r MoneyGone-v1.2.0-android.apk`).
 2. If installing directly on-device, allow **Install unknown apps** for your browser/file manager when prompted.
 3. *(Optional)* To enable automatic bank/e-wallet draft capture, open **Pengaturan → Akses Notifikasi** in-app and grant Notification Listener permission.
 
@@ -46,13 +46,13 @@
 ### 1. Four Frictionless Input Pipelines
 - **Manual Entry**: Fast income/expense form with integer-only Rupiah input, admin fee tracking, and auto-categorization.
 - **Indonesian Voice Input**: On-device Speech-to-Text (`expo-speech-recognition`) parsed into structured amount, merchant, admin fee, and category.
-- **Offline Receipt OCR & Android Share Sheet**: Scan physical receipts or marketplace screenshots offline via Google ML Kit, or share transfer proofs directly from m-Banking / e-Wallet apps into MoneyGone's **Quick Confirmation** modal (`expo-share-intent`).
-- **Auto-Capture Notification Listener**: Native Kotlin `NotificationListenerService` captures transaction notifications into a **Drafts** inbox for review before hitting your main balance.
+- **Offline Receipt OCR & Android Share Sheet**: High-resolution upright OCR with automatic vertical tiling for long thermal receipts (decoupled from 1280px archive compression), bottom-up total prioritization with candidate selection, or direct transfer proof sharing via Android Share Sheet (`expo-share-intent`).
+- **Auto-Capture Notification Listener**: Native Kotlin `NotificationListenerService` captures transaction notifications into a **Drafts** inbox, with live OS permission verification for both `Notification Access` and `Battery (No Restrictions)`.
   - **Strict 5-App Whitelist**: `m-BCA / myBCA`, `OCTO Mobile`, `GoPay / Gojek`, `Shopee / ShopeePay`, and `DANA`.
   - **Smart Deduplication**: SHA-256 content hashing (60-second window) + bounded 100-item FIFO queue.
 
 ### 2. Dual History View & Retro Adaptive Theme
-- **List & Calendar/Detail Views**: Switch seamlessly between grouped chronological transaction lists (powered by `@shopify/flash-list`) and calendar/period breakdowns with search, type/category filters, and sorting.
+- **List & Calendar/Detail Views**: Switch seamlessly between grouped chronological transaction lists (powered by `@shopify/flash-list`) and calendar/period breakdowns with search, type/category filters, sorting, **in-place Edit Transaction**, and **Single / Multi-Select Batch Delete** (atomic SQLite transaction + orphan receipt cleanup).
 - **Retro Light & Dark Themes**: Built with **Uniwind (Tailwind v4)** and **PanelUI Native**, featuring *Retro Warm Paper* (Light) and *Retro Dark Navy* (Dark) palettes plus system theme sync.
 - **60fps Animated Splash**: Smooth UI-thread morphing (`MonGone` → `MoneyGone`) via React Native Reanimated that automatically skips on Share Intent cold starts.
 
@@ -184,7 +184,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 MoneyGone follows **Semantic Versioning (`vMAJOR.MINOR.PATCH`)**:
 - Source code is tracked on `main` (without `android/` build outputs or `.apk` binaries).
-- Each version tag (`v1.0.0`, `v1.1.0`, ...) corresponds to a **[GitHub Release](https://github.com/blazertooth-99/money-gone/releases)** containing the signed standalone `.apk` asset and changelog.
+- Each version tag (`v1.0.0`, `v1.1.0`, `v1.2.0`, ...) corresponds to a **[GitHub Release](https://github.com/blazertooth-99/money-gone/releases)** containing the signed standalone `.apk` asset and changelog.
 
 ---
 
