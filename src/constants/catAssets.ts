@@ -27,7 +27,9 @@ export type CatExpression =
   | "cat_question_grey"
   | "cat_wink_calico"
   | "cat_dizzy_calico"
-  | "cat_sad_white";
+  | "cat_sad_white"
+  | "cat_about_hat"
+  | "cat_about_love";
 
 export type CategoryTintKey = "peach" | "butter" | "mint" | "sky" | "blush";
 
@@ -140,6 +142,14 @@ export const CAT_ASSETS: Record<CatExpression, CatAssetPair> = {
   cat_sad_white: {
     light: require("../../assets/cats/light/cat_sad_white.png"),
     dark: require("../../assets/cats/dark/cat_sad_white.png"),
+  },
+  cat_about_hat: {
+    light: require("../../assets/cats/light/cat_about_hat.png"),
+    dark: require("../../assets/cats/dark/cat_about_hat.png"),
+  },
+  cat_about_love: {
+    light: require("../../assets/cats/light/cat_about_love.png"),
+    dark: require("../../assets/cats/dark/cat_about_love.png"),
   },
 };
 

@@ -62,6 +62,7 @@ import {
   LIGHT_THEME_OPTIONS,
   type ThemePreference,
 } from "@/constants/theme";
+import { AboutDialog } from "@/components/AboutDialog";
 import { CatSticker } from "@/components/CatSticker";
 import { MeowConfirmDialog } from "@/components/MeowConfirmDialog";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -106,6 +107,7 @@ export default function SettingsScreen() {
   });
   const [purging, setPurging] = useState(false);
   const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [authExpired, setAuthExpired] = useState(false);
@@ -1091,7 +1093,45 @@ export default function SettingsScreen() {
             </Text>
           </Button>
         </Card>
+
+        {/* About MoneyGone Meow Trigger Card (Bottom of Settings) */}
+        <AnimatedPressable
+          pressScale={0.985}
+          onPress={() => setAboutOpen(true)}
+          className="mt-4 flex-row items-center justify-between rounded-[24px] border border-border bg-card p-4"
+          accessibilityRole="button"
+          accessibilityLabel="Tentang MoneyGone Meow"
+        >
+          <View className="flex-1 flex-row items-center pr-3">
+            <View
+              className="mr-3 items-center justify-center rounded-full border"
+              style={{
+                width: 44,
+                height: 44,
+                backgroundColor: isDark
+                  ? colors.surfaceSecondary
+                  : resolvedTheme === "pink"
+                    ? "#F7C6C2"
+                    : colors.tints.blush,
+                borderColor: colors.border,
+              }}
+            >
+              <CatSticker name="cat_about_hat" size={32} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-base font-bold text-foreground">
+                About MoneyGone Meow
+              </Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">
+                Versi aplikasi &amp; profil pengembang
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={16} color={colors.muted} />
+        </AnimatedPressable>
       </ScrollView>
+
+      <AboutDialog visible={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       <MeowConfirmDialog
         visible={confirmPurgeOpen}
