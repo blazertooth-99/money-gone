@@ -1,6 +1,10 @@
 import * as FileSystem from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { clearReceiptUris } from "@/db/queries";
+import {
+  clearReceiptUris,
+  formatIsoDateTime,
+  getReceiptUrisOlderThan,
+} from "@/db/queries";
 
 const MAX_RECEIPT_WIDTH = 1280;
 const JPEG_QUALITY = 0.8;
@@ -48,6 +52,24 @@ function isEphemeralSourceUri(uri: string, docRoot: string): boolean {
     return true;
   }
   return uri.includes("/cache/") || uri.includes("/tmp/");
+}
+
+export function parseIsoDateToDate(iso: string): Date | null {
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[\sT](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(
+      iso.trim()
+    );
+  if (!m) return null;
+  const year = Number.parseInt(m[1] ?? "0", 10);
+  const month = Number.parseInt(m[2] ?? "0", 10);
+  const day = Number.parseInt(m[3] ?? "0", 10);
+  const hour = Number.parseInt(m[4] ?? "12", 10);
+  const minute = Number.parseInt(m[5] ?? "0", 10);
+  const second = Number.parseInt(m[6] ?? "0", 10);
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  return new Date(year, month - 1, day, hour, minute, second);
 }
 
 function parseReceiptDateFromFilename(filename: string): Date | null {
@@ -170,23 +192,64 @@ export async function deleteReceiptFiles(
 interface CandidateReceiptFile {
   relativePath: string;
   absoluteUri: string;
-  folderUri: string;
+  folderUri: string | null;
   sizeBytes: number;
+  fileExists: boolean;
+}
+
+function extractFolderUri(absoluteUri: string): string | null {
+  const slashIdx = absoluteUri.lastIndexOf("/");
+  if (slashIdx <= 0) return null;
+  return absoluteUri.slice(0, slashIdx + 1);
 }
 
 async function listReceiptsOlderThan(years: number): Promise<CandidateReceiptFile[]> {
   const docRoot = getDocumentRoot();
   const cutoff = new Date();
   cutoff.setFullYear(cutoff.getFullYear() - years);
+  const cutoffIso = formatIsoDateTime(cutoff);
 
-  let entries: string[];
+  const byKey = new Map<string, CandidateReceiptFile>();
+
+  // 1. DB-driven lookup: catch EVERY receipt whose transaction_date < cutoff
+  // even if the photo was captured/uploaded today into the current YYYY-MM/ folder.
+  try {
+    const dbOldUris = getReceiptUrisOlderThan(cutoffIso);
+    for (const rel of dbOldUris) {
+      if (!rel || rel.startsWith("http://") || rel.startsWith("https://")) {
+        continue;
+      }
+      const absoluteUri = rel.startsWith("file://") ? rel : `${docRoot}${rel}`;
+      let sizeBytes = 0;
+      let fileExists = false;
+      try {
+        const info = await FileSystem.getInfoAsync(absoluteUri);
+        if (info.exists && !info.isDirectory) {
+          fileExists = true;
+          sizeBytes = info.size ?? 0;
+        }
+      } catch {
+        // Still include DB entry so stale receipt_uri gets cleared
+      }
+      byKey.set(rel, {
+        relativePath: rel,
+        absoluteUri,
+        folderUri: extractFolderUri(absoluteUri),
+        sizeBytes,
+        fileExists,
+      });
+    }
+  } catch {
+    // Fall back to filesystem scan if DB is unavailable
+  }
+
+  // 2. Filesystem scan: catch any archived YYYY-MM/NOTA_YYYYMMDD_*.jpg older than cutoff
+  let entries: string[] = [];
   try {
     entries = await FileSystem.readDirectoryAsync(docRoot);
   } catch {
-    return [];
+    entries = [];
   }
-
-  const results: CandidateReceiptFile[] = [];
 
   for (const entry of entries) {
     if (!MONTH_FOLDER_REGEX.test(entry)) continue;
@@ -199,21 +262,26 @@ async function listReceiptsOlderThan(years: number): Promise<CandidateReceiptFil
     }
 
     for (const file of files) {
+      const relativePath = `${entry}/${file}`;
+      if (byKey.has(relativePath)) continue;
+
       const fileDate = parseReceiptDateFromFilename(file);
       if (!fileDate || fileDate >= cutoff) continue;
+
       const absoluteUri = `${folderUri}${file}`;
       const info = await FileSystem.getInfoAsync(absoluteUri);
       if (!info.exists || info.isDirectory) continue;
-      results.push({
-        relativePath: `${entry}/${file}`,
+      byKey.set(relativePath, {
+        relativePath,
         absoluteUri,
         folderUri,
         sizeBytes: info.size ?? 0,
+        fileExists: true,
       });
     }
   }
 
-  return results;
+  return Array.from(byKey.values());
 }
 
 export async function getReceiptsOlderThanStats(years = 1): Promise<PurgeStats> {
@@ -231,17 +299,26 @@ export async function purgeReceiptsOlderThan(years = 1): Promise<PurgeResult> {
   }
 
   const touchedFolders = new Set<string>();
-  const deletedRelativePaths: string[] = [];
+  const processedPaths: string[] = [];
+  let deletedFilesCount = 0;
   let deletedBytes = 0;
 
   for (const item of candidates) {
-    try {
-      await FileSystem.deleteAsync(item.absoluteUri, { idempotent: true });
-      deletedRelativePaths.push(item.relativePath);
-      deletedBytes += item.sizeBytes;
-      touchedFolders.add(item.folderUri);
-    } catch {
-      // Keep DB reference intact if physical deletion failed
+    if (item.fileExists) {
+      try {
+        await FileSystem.deleteAsync(item.absoluteUri, { idempotent: true });
+        processedPaths.push(item.relativePath);
+        deletedFilesCount += 1;
+        deletedBytes += item.sizeBytes;
+        if (item.folderUri && item.folderUri !== getDocumentRoot()) {
+          touchedFolders.add(item.folderUri);
+        }
+      } catch {
+        // Keep DB reference intact if physical deletion failed
+      }
+    } else {
+      // File already missing on disk: clear its dangling DB reference
+      processedPaths.push(item.relativePath);
     }
   }
 
@@ -256,10 +333,10 @@ export async function purgeReceiptsOlderThan(years = 1): Promise<PurgeResult> {
     }
   }
 
-  const clearedDbRows = clearReceiptUris(deletedRelativePaths);
+  const clearedDbRows = clearReceiptUris(processedPaths);
 
   return {
-    fileCount: deletedRelativePaths.length,
+    fileCount: deletedFilesCount > 0 ? deletedFilesCount : clearedDbRows,
     totalBytes: deletedBytes,
     clearedDbRows,
   };

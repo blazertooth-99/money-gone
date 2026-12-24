@@ -19,6 +19,117 @@ const MARKETPLACE_HINT =
 const MBANKING_HINT =
   /\b(m-bca|mybca|bca\s*mobile|octo\s*mobile|cimb|mandiri|livin|brimo|bni\s*mobile|gopay|dana|shopeepay|ovo|qris|bi-fast|no\.?\s*referensi|transaksi\s*berhasil|transfer\s*berhasil)\b/i;
 
+const NON_RECEIPT_CHAT_HINT =
+  /\b(whatsapp|chats?|typing\.\.\.|sedang\s*mengetik|terakhir\s*dilihat|last\s*seen|live\s*stream|stream\s*ended|followers?|following|retweet|reels|story|stories|missed\s*call|panggilan\s*tak\s*terjawab|voice\s*call|video\s*call|pesan\s*terhapus|unread|archived|arsip\s*chat|status\s*online|grup|group\s*chat|balas\s*pesan)\b/i;
+
+const RECEIPT_STRONG_KEYWORD_REGEX =
+  /\b(grand\s*total|total\s*bayar|total\s*pembayaran|total\s*belanja|total\s*tagihan|total\s*pesanan|total\s*transaksi|subtotal|sub\s*total|tunai|kembalian|kembali|kasir|struk|nota|invoice|receipt|ppn|pajak|biaya\s*(?:admin|layanan|transaksi|penanganan)|admin\s*fee|qris|bi-fast|virtual\s*account|no\.?\s*referensi|transaksi\s*berhasil|transfer\s*berhasil|pembayaran\s*berhasil|rincian\s*pesanan|ongkos\s*kirim|nominal|jumlah\s*transfer|penerima|rekening|m-bca|mybca|octo\s*mobile|livin|brimo|gopay|shopeepay|shopee|tokopedia|indomaret|alfamart|alfamidi|superindo|hypermart)\b/gi;
+
+const RECEIPT_WEAK_KEYWORD_REGEX =
+  /\b(total|bayar|tagihan|harga|diskon|potongan|voucher|qty|pcs|item|barang|merchant|toko|warung|resto|cafe|kedai|kopi|apotek|spbu|parkir|transfer|top\s*up|saldo|dana|ovo|bca|mandiri|bni|bri|cimb|idr)\b/gi;
+
+const EXPLICIT_RP_AMOUNT_REGEX =
+  /(?:r[pP]\.?|idr)\s*[0-9OoIl|SsBb]{1,3}(?:[.,\s][0-9OoIl|SsBb]{3})+|(?:r[pP]\.?|idr)\s*\d{3,9}\b/gi;
+
+const FORMATTED_THOUSAND_PRICE_REGEX =
+  /(?:^|[^\d+])([1-9]\d{0,2}(?:[.,]\d{3})+)(?:[.,]\d{2})?(?=$|[^\d])/g;
+
+export interface ReceiptValidationResult {
+  isReceipt: boolean;
+  score: number;
+  reason: string | null;
+}
+
+/**
+ * Classifies whether OCR text looks like an actual receipt, invoice,
+ * marketplace order, or m-banking/e-wallet proof rather than a random
+ * screenshot (e.g. WhatsApp chat list, contacts, social media feed).
+ */
+export function validateReceiptText(rawText: string): ReceiptValidationResult {
+  const cleaned = rawText.trim();
+  if (cleaned.length < 6) {
+    return {
+      isReceipt: false,
+      score: 0,
+      reason: "Teks pada gambar terlalu sedikit untuk dibaca sebagai struk.",
+    };
+  }
+
+  const lines = cleaned
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 2);
+
+  // Count distinct strong financial/receipt keywords
+  const strongMatches = new Set(
+    (cleaned.match(RECEIPT_STRONG_KEYWORD_REGEX) ?? []).map((s) =>
+      s.toLowerCase().replace(/\s+/g, " ")
+    )
+  );
+  const weakMatches = new Set(
+    (cleaned.match(RECEIPT_WEAK_KEYWORD_REGEX) ?? []).map((s) =>
+      s.toLowerCase().replace(/\s+/g, " ")
+    )
+  );
+  const explicitRpCount = (cleaned.match(EXPLICIT_RP_AMOUNT_REGEX) ?? []).length;
+
+  // Count distinct lines that contain thousand-formatted prices (excluding phone numbers)
+  let priceLineCount = 0;
+  for (const line of lines) {
+    if (/(?:\+?62|0)8\d{2}[\s.-]?\d{3,4}/.test(line)) continue;
+    FORMATTED_THOUSAND_PRICE_REGEX.lastIndex = 0;
+    if (FORMATTED_THOUSAND_PRICE_REGEX.test(line)) {
+      priceLineCount += 1;
+    }
+  }
+
+  // Count chat / social-app UI indicators
+  const chatMatches = cleaned.match(new RegExp(NON_RECEIPT_CHAT_HINT.source, "gi")) ?? [];
+  const hasChatNoise = chatMatches.length > 0;
+
+  let score = 0;
+  score += Math.min(strongMatches.size, 4) * 3;
+  score += Math.min(weakMatches.size, 3) * 1;
+  score += Math.min(explicitRpCount, 3) * 2;
+  if (priceLineCount >= 2) score += 3;
+  else if (priceLineCount === 1 && (strongMatches.size > 0 || weakMatches.size > 0)) score += 1;
+
+  // Strong chat/social screenshot without concrete receipt/banking proof -> reject
+  if (hasChatNoise && strongMatches.size === 0 && explicitRpCount === 0) {
+    return {
+      isReceipt: false,
+      score: 0,
+      reason:
+        "Gambar terdeteksi sebagai tangkapan layar chat/media sosial, bukan struk atau bukti transaksi.",
+    };
+  }
+
+  // Even with a stray weak word, chat UI with multiple chat cues and no strong receipt structure -> reject
+  if (chatMatches.length >= 2 && strongMatches.size < 2 && explicitRpCount === 0) {
+    return {
+      isReceipt: false,
+      score,
+      reason:
+        "Gambar tidak memiliki struktur struk atau bukti pembayaran yang valid.",
+    };
+  }
+
+  // Require clear financial evidence (explicit Rp/IDR, strong receipt keyword, or multi-line formatted prices)
+  const hasAnyValidPriceSignal =
+    explicitRpCount > 0 || priceLineCount >= 2 || (priceLineCount >= 1 && strongMatches.size >= 1);
+
+  if (score < 3 || (!hasAnyValidPriceSignal && strongMatches.size < 2)) {
+    return {
+      isReceipt: false,
+      score,
+      reason:
+        "Gambar ini tidak terdeteksi sebagai struk, nota, atau bukti transfer.",
+    };
+  }
+
+  return { isReceipt: true, score, reason: null };
+}
+
 // Lines that must NEVER be selected as the final payable total
 const EXCLUDED_TOTAL_LINE_REGEX =
   /\b(tunai|cash|dibayar|uang\s*tunai|bayar\s*tunai|kembali|kembalian|change|diskon|discount|hemat|potongan|voucher|poin|point|ppn|pajak|tax|dpp|sub\s*total|subtotal|total\s*(?:item|qty|barang|produk|diskon|hemat|potongan|tunai|kembali|poin|ongkir))\b/i;
@@ -270,7 +381,8 @@ function extractTotalWithCandidates(
     if (EXCLUDED_TOTAL_LINE_REGEX.test(line)) continue;
     // Skip phone numbers / dates / receipt IDs without currency
     if (/\b(telp|hp|wa|npwp|no\.?\s*struk|trx|ref|kasir)\b/i.test(line)) continue;
-    const amts = extractAmountsFromOcrLine(line);
+    // On unlabeled fallback lines, require Rp/IDR or thousand separators so stray 3-digit counts/badges are ignored
+    const amts = extractAmountsFromOcrLine(line, { allowPlainTrailing: false });
     for (const a of amts) {
       if (!allNonExcluded.includes(a)) allNonExcluded.push(a);
       if (i >= bottomStart && !bottomAmounts.includes(a)) {

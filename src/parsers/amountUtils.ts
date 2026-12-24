@@ -53,7 +53,22 @@ export function normalizeOcrNumericToken(raw: string): number {
   return normalizeFormattedInteger(fixed);
 }
 
-export function extractAmountsFromOcrLine(line: string): number[] {
+const PHONE_NUMBER_REGEX =
+  /(?:(?:\+?\d{1,3}[\s.-]?)?\(?0?\d{2,4}\)?[\s.-]\d{3,4}[\s.-]\d{3,5}\b|\b(?:\+?62|0)8\d{7,12}\b)/g;
+
+const TIME_DURATION_REGEX =
+  /\b\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s*(?:am|pm|wib|wita|wit))?\b/gi;
+
+export function stripPhoneNumbersAndNoise(line: string): string {
+  return line
+    .replace(PHONE_NUMBER_REGEX, " ")
+    .replace(TIME_DURATION_REGEX, " ");
+}
+
+export function extractAmountsFromOcrLine(
+  line: string,
+  options?: { allowPlainTrailing?: boolean }
+): number[] {
   const results: number[] = [];
   const pushValid = (n: number) => {
     // Filter out tiny quantities (<100) and absurd IDs/barcodes (>500M)
@@ -62,37 +77,47 @@ export function extractAmountsFromOcrLine(line: string): number[] {
     }
   };
 
+  const sanitized = stripPhoneNumbersAndNoise(line);
+
   // 1. Explicit Rp / IDR tokens (with OCR typo tolerance)
   OCR_CURRENCY_REGEX.lastIndex = 0;
-  let m: RegExpExecArray | null = OCR_CURRENCY_REGEX.exec(line);
+  let m: RegExpExecArray | null = OCR_CURRENCY_REGEX.exec(sanitized);
   while (m !== null) {
     if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
-    m = OCR_CURRENCY_REGEX.exec(line);
+    m = OCR_CURRENCY_REGEX.exec(sanitized);
   }
   if (results.length > 0) return results;
 
   // 2. Thousand-separated numbers (e.g. 12.500, 12,500, 12 . 500, 12.5OO)
   OCR_THOUSANDS_REGEX.lastIndex = 0;
-  m = OCR_THOUSANDS_REGEX.exec(line);
+  m = OCR_THOUSANDS_REGEX.exec(sanitized);
   while (m !== null) {
     if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
-    m = OCR_THOUSANDS_REGEX.exec(line);
+    m = OCR_THOUSANDS_REGEX.exec(sanitized);
   }
   if (results.length > 0) return results;
 
   // 3. Space-separated thousands (e.g. "TOTAL 12 500")
   OCR_SPACED_THOUSANDS_REGEX.lastIndex = 0;
-  m = OCR_SPACED_THOUSANDS_REGEX.exec(line);
+  m = OCR_SPACED_THOUSANDS_REGEX.exec(sanitized);
   while (m !== null) {
     if (m[1]) pushValid(normalizeOcrNumericToken(m[1]));
-    m = OCR_SPACED_THOUSANDS_REGEX.exec(line);
+    m = OCR_SPACED_THOUSANDS_REGEX.exec(sanitized);
   }
   if (results.length > 0) return results;
 
-  // 4. Fallback plain integer at end of line (e.g. "TOTAL 25000")
-  const trailingPlain = /(?:^|\s)([1-9]\d{2,7})(?:[.,]\d{2})?\s*$/.exec(line.trim());
-  if (trailingPlain?.[1]) {
-    pushValid(Number.parseInt(trailingPlain[1], 10) || 0);
+  // 4. Fallback plain integer at end of line (only when explicitly allowed or >= 1000)
+  const allowPlain = options?.allowPlainTrailing ?? true;
+  if (allowPlain) {
+    const trailingPlain = /(?:^|\s)([1-9]\d{2,7})(?:[.,]\d{2})?\s*$/.exec(
+      sanitized.trim()
+    );
+    if (trailingPlain?.[1]) {
+      const parsed = Number.parseInt(trailingPlain[1], 10) || 0;
+      if (parsed >= 500) {
+        pushValid(parsed);
+      }
+    }
   }
 
   return results;

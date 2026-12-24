@@ -56,6 +56,24 @@ export function formatIdr(amount: number): string {
   return intVal < 0 ? `-Rp ${absStr}` : `Rp ${absStr}`;
 }
 
+export function formatIdrCompact(amount: number): string {
+  const abs = Math.abs(Math.trunc(amount));
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    const val = (abs / 1_000_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${sign}${val}M`;
+  }
+  if (abs >= 1_000_000) {
+    const val = (abs / 1_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${sign}${val}jt`;
+  }
+  if (abs >= 1_000) {
+    const val = Math.round(abs / 1_000);
+    return `${sign}${val}rb`;
+  }
+  return `${sign}${abs}`;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes <= 0) return "0 KB";
   if (bytes < 1024 * 1024) {
@@ -110,6 +128,22 @@ export function formatFullDateId(isoDate: string): string {
   const dayName = DAY_NAMES_ID[dt.getDay()] ?? "";
   const monthName = MONTH_NAMES_ID[month - 1] ?? "";
   return `${dayName}, ${day} ${monthName} ${year}`;
+}
+
+/** e.g. "2026-12-24 09:22:36" -> "24 Des 2026 · 09:22" */
+export function formatDisplayDateTime(isoDateTime: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[\sT](\d{2}):(\d{2}))?/.exec(
+    isoDateTime.trim()
+  );
+  if (!m) return isoDateTime;
+  const year = m[1] ?? "";
+  const monthIdx = (Number.parseInt(m[2] ?? "1", 10) || 1) - 1;
+  const day = Number.parseInt(m[3] ?? "1", 10) || 1;
+  const monthShort = MONTH_SHORT_ID[monthIdx] ?? m[2] ?? "";
+  if (m[4] && m[5]) {
+    return `${day} ${monthShort} ${year} · ${m[4]}:${m[5]}`;
+  }
+  return `${day} ${monthShort} ${year}`;
 }
 
 /** e.g. "2026-12-21 22:26:00" -> "22:26" */

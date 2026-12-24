@@ -2,12 +2,18 @@ import {
   autoCategorize,
   detectInternalTransfer,
   extractAdminFee,
+  extractAmountsFromOcrLine,
   extractFirstAmount,
   normalizeFormattedInteger,
   parseNotification,
   parseReceiptText,
   parseVoiceTranscript,
+  validateReceiptText,
 } from "@/parsers";
+import {
+  formatDisplayDateTime,
+  formatIdrCompact,
+} from "@/utils/format";
 
 describe("amountUtils", () => {
   it("parses Indonesian and international IDR formats into exact integers", () => {
@@ -242,5 +248,77 @@ describe("long thermal receipt OCR parser", () => {
     expect(res.amountCandidates).toContain(42_000);
     expect(res.amountCandidates).not.toContain(100_000);
     expect(res.amountCandidates).not.toContain(58_000);
+  });
+});
+
+describe("OCR non-receipt validation & phone number guard (v1.3.0 regression)", () => {
+  it("rejects WhatsApp chat list screenshots with unread counts and phone numbers", () => {
+    const waChatList = `
+      09:23
+      Edit
+      Chats
+      +62 812-3456-7890
+      314
+      NAOMI OLIVIA LIVE
+      Ada yg tau sol...
+      244
+      KAKBJ s Live(10|20H) Live stream ended (7 hours)
+      141
+    `;
+    const check = validateReceiptText(waChatList);
+    expect(check.isReceipt).toBe(false);
+    expect(extractAmountsFromOcrLine("+62 812-3456-7890")).toEqual([]);
+    expect(extractAmountsFromOcrLine("0813-9988-7766")).toEqual([]);
+  });
+
+  it("rejects generic non-financial screenshots and contact lists", () => {
+    const contacts = `
+      Kontak Saya
+      Budi 0812-9876-5432
+      Siti 0857-1122-3344
+      Last seen yesterday at 21:45
+    `;
+    expect(validateReceiptText(contacts).isReceipt).toBe(false);
+    expect(validateReceiptText("Hello world 123").isReceipt).toBe(false);
+  });
+
+  it("accepts valid physical receipts, marketplace orders, and m-banking transfers", () => {
+    const physical = `
+      FRESH UTAN KAYU
+      04/10/2024 12:00
+      AYAM POTONG   27.000
+      TOTAL BAYAR   Rp 27.000
+    `;
+    expect(validateReceiptText(physical).isReceipt).toBe(true);
+    const parsed = parseReceiptText(physical);
+    expect(parsed.amount).toBe(27_000);
+    expect(parsed.transactionDate).toBe("2024-10-04 12:00:00");
+
+    const unlabeledMultiPrice = `
+      KEDAI KOPI NUSANTARA
+      ESPRESSO     18.000
+      CROISSANT    24.000
+      42.000
+    `;
+    expect(validateReceiptText(unlabeledMultiPrice).isReceipt).toBe(true);
+
+    const mbanking = `
+      m-BCA
+      Transfer Berhasil
+      Penerima: Budi
+      Nominal: Rp 150.000
+    `;
+    expect(validateReceiptText(mbanking).isReceipt).toBe(true);
+  });
+});
+
+describe("format utilities (v1.3.0)", () => {
+  it("formats compact IDR labels and readable date-time strings", () => {
+    expect(formatIdrCompact(0)).toBe("0");
+    expect(formatIdrCompact(250_000)).toBe("250rb");
+    expect(formatIdrCompact(1_500_000)).toBe("1,5jt");
+    expect(formatDisplayDateTime("2026-12-24 09:22:36")).toBe(
+      "24 Des 2026 · 09:22"
+    );
   });
 });

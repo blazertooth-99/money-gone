@@ -7,12 +7,12 @@
 **Local-first Android personal finance tracker — zero backend, zero subscription, full data ownership.**
 
 [![Latest Release](https://img.shields.io/github/v/release/blazertooth-99/money-gone?style=flat-square&color=2A7F62&label=Release)](https://github.com/blazertooth-99/money-gone/releases/latest)
-[![Download APK](https://img.shields.io/badge/Download-Android%20APK-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk)
+[![Download APK](https://img.shields.io/badge/Download-Android%20APK-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
 
-[Download APK (v1.2.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture) · [Build from Source](#local-development--build-from-source)
+[Download APK (v1.3.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture) · [Build from Source](#local-development--build-from-source)
 
 </div>
 
@@ -31,11 +31,11 @@
 
 | Artifact | Version | Target | Download |
 | :--- | :--- | :--- | :--- |
-| **MoneyGone Release APK** | `v1.2.0` | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.2.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) |
+| **MoneyGone Release APK** | `v1.3.0` | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
 | **Release Notes & History** | All | — | [View GitHub Releases](https://github.com/blazertooth-99/money-gone/releases) |
 
 ### Sideload Installation Steps
-1. Download [`MoneyGone-v1.2.0-android.apk`](https://github.com/blazertooth-99/money-gone/releases/download/v1.2.0/MoneyGone-v1.2.0-android.apk) on your Android device (or install via ADB: `adb install -r MoneyGone-v1.2.0-android.apk`).
+1. Download [`MoneyGone-v1.3.0-android.apk`](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) on your Android device (or install via ADB: `adb install -r MoneyGone-v1.3.0-android.apk`).
 2. If installing directly on-device, allow **Install unknown apps** for your browser/file manager when prompted.
 3. *(Optional)* To enable automatic bank/e-wallet draft capture, open **Pengaturan → Akses Notifikasi** in-app and grant Notification Listener permission.
 

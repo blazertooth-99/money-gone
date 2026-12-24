@@ -50,6 +50,15 @@ export default function QuickConfirmScreen() {
         });
         if (cancelled) return;
 
+        if (ocr.notReceipt) {
+          setStatusNote(
+            ocr.error ??
+              "Gambar yang dibagikan tidak terdeteksi sebagai struk/bukti transaksi. Anda tetap dapat mengisi manual."
+          );
+          setLoading(false);
+          return;
+        }
+
         if (ocr.parsed) {
           setPossibleInternal(ocr.parsed.possibleInternalTransfer);
           setPrefill({

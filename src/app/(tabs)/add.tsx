@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -12,9 +13,18 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { AlertTriangle, Camera, Image as ImageIcon, Mic, Square } from "lucide-react-native";
+import {
+  AlertTriangle,
+  Camera,
+  Image as ImageIcon,
+  Mic,
+  ShieldAlert,
+  Square,
+  X,
+} from "lucide-react-native";
 import { AnimatedPressable, Button, Card, Tabs } from "panelui-native";
 import {
+  formatIsoDateTime,
   getAllCategories,
   insertTransaction,
   type CategoryRow,
@@ -54,9 +64,35 @@ export default function AddTransactionScreen() {
   const [transcript, setTranscript] = useState("");
   const [processingOcr, setProcessingOcr] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [ocrRejectedMessage, setOcrRejectedMessage] = useState<string | null>(
+    null
+  );
   const [ocrWarning, setOcrWarning] = useState<string | null>(null);
   const [amountCandidates, setAmountCandidates] = useState<number[]>([]);
-  const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<number | null>(
+    null
+  );
+
+  const clearTransientFeedback = useCallback(() => {
+    setStatusMessage(null);
+    setOcrRejectedMessage(null);
+    setOcrWarning(null);
+    setAmountCandidates([]);
+    setSelectedCandidate(null);
+  }, []);
+
+  // Auto-dismiss non-blocking status & rejection notices after 5 seconds
+  useEffect(() => {
+    if (!statusMessage || listening || processingOcr) return;
+    const t = setTimeout(() => setStatusMessage(null), 5000);
+    return () => clearTimeout(t);
+  }, [statusMessage, listening, processingOcr]);
+
+  useEffect(() => {
+    if (!ocrRejectedMessage) return;
+    const t = setTimeout(() => setOcrRejectedMessage(null), 6000);
+    return () => clearTimeout(t);
+  }, [ocrRejectedMessage]);
 
   useEffect(() => {
     if (
@@ -65,8 +101,9 @@ export default function AddTransactionScreen() {
       params.mode === "manual"
     ) {
       setMode(params.mode);
+      clearTransientFeedback();
     }
-  }, [params.mode]);
+  }, [params.mode, clearTransientFeedback]);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +118,8 @@ export default function AddTransactionScreen() {
       const parsed = parseVoiceTranscript(text, categories);
       setInputSource("VOICE");
       setPossibleInternal(parsed.possibleInternalTransfer);
+      setOcrRejectedMessage(null);
+      setOcrWarning(null);
       setPrefill({
         type: parsed.type,
         amount: parsed.amount,
@@ -131,6 +170,7 @@ export default function AddTransactionScreen() {
       return;
     }
 
+    clearTransientFeedback();
     setTranscript("");
     setStatusMessage("Mendengarkan... Contoh: 'Beli kopi 25rb'");
     const started = startIndonesianVoiceRecognition();
@@ -169,14 +209,22 @@ export default function AddTransactionScreen() {
       if (result.canceled || !result.assets[0]?.uri) return;
 
       setProcessingOcr(true);
-      setOcrWarning(null);
-      setAmountCandidates([]);
-      setSelectedCandidate(null);
-      setStatusMessage("Membaca teks nota resolusi tinggi & mengarsipkan foto...");
+      clearTransientFeedback();
+      setStatusMessage("Memvalidasi & membaca teks nota...");
 
       const ocr = await scanReceiptFromImage(result.assets[0].uri, {
         categories,
       });
+
+      if (ocr.notReceipt) {
+        // Reject non-receipt screenshots (e.g. WhatsApp chats, social feeds) without filling garbage
+        setOcrRejectedMessage(
+          ocr.error ??
+            "Gambar ini bukan struk atau bukti transaksi. Pilih foto nota/resi yang jelas."
+        );
+        setStatusMessage(null);
+        return;
+      }
 
       if (ocr.parsed) {
         setInputSource(ocr.parsed.inputSource);
@@ -191,24 +239,21 @@ export default function AddTransactionScreen() {
           title: ocr.parsed.title,
           categoryId: ocr.parsed.categoryId,
           notes: ocr.parsed.notes,
-          transactionDate: ocr.parsed.transactionDate ?? undefined,
+          transactionDate: ocr.parsed.transactionDate ?? formatIsoDateTime(),
           receiptUri: ocr.savedReceipt?.relativePath ?? null,
         });
         setStatusMessage(
           ocr.fallbackManual
             ? "Foto nota tersimpan, nominal belum terbaca otomatis. Silakan isi manual."
             : ocr.ambiguousTotal
-              ? "Nota dipindai. Periksa kandidat nominal total di bawah sebelum menyimpan."
+              ? null
               : "Nota berhasil dipindai! Periksa data lalu simpan."
         );
       } else {
         setInputSource("OCR_PHYSICAL");
-        setOcrWarning(
-          ocr.error ?? "OCR gagal. Foto tersimpan, silakan isi data manual."
+        setOcrRejectedMessage(
+          ocr.error ?? "OCR gagal diproses. Silakan coba lagi atau isi manual."
         );
-        setPrefill({
-          receiptUri: ocr.savedReceipt?.relativePath ?? null,
-        });
         setStatusMessage(null);
       }
     } catch {
@@ -230,13 +275,11 @@ export default function AddTransactionScreen() {
       adminFee: 0,
       title: "",
       notes: "",
+      transactionDate: formatIsoDateTime(),
       receiptUri: null,
     });
     setTranscript("");
-    setStatusMessage(null);
-    setOcrWarning(null);
-    setAmountCandidates([]);
-    setSelectedCandidate(null);
+    clearTransientFeedback();
     setPossibleInternal(false);
     Alert.alert("Tersimpan", "Transaksi berhasil dicatat.");
     router.push("/(tabs)");
@@ -252,11 +295,11 @@ export default function AddTransactionScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header with Retro M Mark */}
+        {/* Header with consistent Retro M Mark */}
         <View className="mt-3 flex-row items-center">
           <Image
             source={ICON_M}
-            style={{ width: 28, height: 28, marginRight: 8 }}
+            style={{ width: 26, height: 26, marginRight: 8 }}
             resizeMode="contain"
           />
           <Text className="text-xl font-extrabold tracking-tight text-foreground">
@@ -274,6 +317,7 @@ export default function AddTransactionScreen() {
             onValueChange={(next) => {
               const typed = next as InputMode;
               setMode(typed);
+              clearTransientFeedback();
               if (typed === "manual") setInputSource("MANUAL");
             }}
           >
@@ -367,13 +411,52 @@ export default function AddTransactionScreen() {
               className="ml-2.5 text-xs font-semibold"
               style={{ color: colors.accent }}
             >
-              Memindai teks nota &amp; menyimpan arsip foto...
+              Memvalidasi &amp; memindai teks nota...
             </Text>
           </Animated.View>
         ) : null}
 
+        {/* Non-Receipt Rejection Alert */}
+        {ocrRejectedMessage && !processingOcr ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            className="mb-4 rounded-xl border p-3.5"
+            style={{
+              backgroundColor: colors.expenseSoft,
+              borderColor: colors.expense,
+            }}
+          >
+            <View className="flex-row items-start">
+              <ShieldAlert
+                size={16}
+                color={colors.expense}
+                style={{ marginTop: 1 }}
+              />
+              <View className="ml-2 flex-1 pr-2">
+                <Text
+                  className="text-xs font-bold"
+                  style={{ color: colors.expense }}
+                >
+                  Gambar Bukan Struk / Nota
+                </Text>
+                <Text className="mt-0.5 text-xs leading-4 text-muted-foreground">
+                  {ocrRejectedMessage}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setOcrRejectedMessage(null)}
+                hitSlop={8}
+              >
+                <X size={15} color={colors.expense} />
+              </Pressable>
+            </View>
+          </Animated.View>
+        ) : null}
+
+        {/* Ambiguous Total Warning + Candidate Selector */}
         {ocrWarning && !processingOcr ? (
-          <View
+          <Animated.View
+            entering={FadeIn.duration(160)}
             className="mb-4 rounded-xl border p-3.5"
             style={{
               backgroundColor: colors.warningSoft,
@@ -381,13 +464,26 @@ export default function AddTransactionScreen() {
             }}
           >
             <View className="flex-row items-start">
-              <AlertTriangle size={16} color={colors.warning} style={{ marginTop: 1 }} />
+              <AlertTriangle
+                size={16}
+                color={colors.warning}
+                style={{ marginTop: 1 }}
+              />
               <Text
-                className="ml-2 flex-1 text-xs leading-4 font-medium"
+                className="ml-2 flex-1 pr-2 text-xs leading-4 font-medium"
                 style={{ color: colors.badgeWarmText }}
               >
                 {ocrWarning}
               </Text>
+              <Pressable
+                onPress={() => {
+                  setOcrWarning(null);
+                  setAmountCandidates([]);
+                }}
+                hitSlop={8}
+              >
+                <X size={15} color={colors.badgeWarmText} />
+              </Pressable>
             </View>
             {amountCandidates.length > 1 ? (
               <View className="mt-2.5">
@@ -404,11 +500,17 @@ export default function AddTransactionScreen() {
                         onPress={() => {
                           setSelectedCandidate(cand);
                           setPrefill({ amount: cand });
+                          setOcrWarning(null);
+                          setAmountCandidates([]);
                         }}
                         className="rounded-lg border px-2.5 py-1.5"
                         style={{
-                          backgroundColor: isPicked ? colors.primary : colors.card,
-                          borderColor: isPicked ? colors.primary : colors.border,
+                          backgroundColor: isPicked
+                            ? colors.primary
+                            : colors.card,
+                          borderColor: isPicked
+                            ? colors.primary
+                            : colors.border,
                         }}
                       >
                         <Text
@@ -426,15 +528,24 @@ export default function AddTransactionScreen() {
                 </View>
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         ) : null}
 
-        {statusMessage && !processingOcr && !ocrWarning ? (
-          <View className="mb-4 rounded-xl border border-border bg-card p-3">
-            <Text className="text-xs text-muted-foreground">
+        {statusMessage &&
+        !processingOcr &&
+        !ocrWarning &&
+        !ocrRejectedMessage ? (
+          <Animated.View
+            entering={FadeIn.duration(150)}
+            className="mb-4 flex-row items-center justify-between rounded-xl border border-border bg-card p-3"
+          >
+            <Text className="flex-1 pr-2 text-xs text-muted-foreground">
               {statusMessage}
             </Text>
-          </View>
+            <Pressable onPress={() => setStatusMessage(null)} hitSlop={8}>
+              <X size={14} color={colors.muted} />
+            </Pressable>
+          </Animated.View>
         ) : null}
 
         <View className="pb-10">
@@ -442,6 +553,10 @@ export default function AddTransactionScreen() {
             categories={categories}
             initialValues={prefill}
             possibleInternalTransfer={possibleInternal}
+            onUserEdit={() => {
+              if (ocrRejectedMessage) setOcrRejectedMessage(null);
+              if (statusMessage && !listening) setStatusMessage(null);
+            }}
             onSubmit={handleSubmit}
           />
         </View>

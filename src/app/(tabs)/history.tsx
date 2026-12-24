@@ -19,6 +19,7 @@ import {
   ArrowUpDown,
   CalendarDays,
   CheckSquare,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   LayoutList,
@@ -35,6 +36,7 @@ import {
   type TransactionRow,
 } from "@/db";
 import { deleteReceiptFiles } from "@/services/receiptStorage";
+import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { TransactionCard } from "@/components/TransactionCard";
 import { TransactionEditModal } from "@/components/TransactionEditModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -148,6 +150,7 @@ export default function HistoryScreen() {
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
 
   const activeYear = yearMonth.slice(0, 4);
 
@@ -458,19 +461,18 @@ export default function HistoryScreen() {
       <View className="px-5 pt-3">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            {viewMode === "calendar" ? (
-              <RNImage
-                source={ICON_M}
-                style={{ width: 26, height: 26, marginRight: 8 }}
-                resizeMode="contain"
-              />
-            ) : null}
+            <RNImage
+              source={ICON_M}
+              style={{ width: 26, height: 26, marginRight: 8 }}
+              resizeMode="contain"
+              accessibilityLabel="MonGone"
+            />
             <Text className="text-xl font-extrabold tracking-tight text-foreground">
               Riwayat
             </Text>
           </View>
 
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-1.5">
             {activeVisibleItems.length > 0 ? (
               <AnimatedPressable
                 pressScale={0.94}
@@ -503,30 +505,6 @@ export default function HistoryScreen() {
                   {selectionMode ? "Selesai" : "Pilih"}
                 </Text>
               </AnimatedPressable>
-            ) : null}
-
-            {viewMode === "list" ? (
-              <View className="flex-row items-center rounded-full border border-border bg-card px-1 py-0.5">
-                <AnimatedPressable
-                  pressScale={0.9}
-                  onPress={() => handleShiftMonth(-1)}
-                  className="p-1.5"
-                  accessibilityLabel="Bulan sebelumnya"
-                >
-                  <ChevronLeft size={14} color={colors.muted} />
-                </AnimatedPressable>
-                <Text className="px-1 text-xs font-semibold text-foreground">
-                  {formatMonthLabel(yearMonth)}
-                </Text>
-                <AnimatedPressable
-                  pressScale={0.9}
-                  onPress={() => handleShiftMonth(1)}
-                  className="p-1.5"
-                  accessibilityLabel="Bulan berikutnya"
-                >
-                  <ChevronRight size={14} color={colors.muted} />
-                </AnimatedPressable>
-              </View>
             ) : null}
 
             {/* Dual View Toggle (Calendar Grid vs List) */}
@@ -570,6 +548,84 @@ export default function HistoryScreen() {
             </View>
           </View>
         </View>
+
+        {/* Dedicated Month + Year Selector Row for List View */}
+        {viewMode === "list" ? (
+          <View className="mt-2.5 flex-row items-center justify-between gap-2">
+            <View className="flex-1 flex-row items-center justify-between rounded-2xl border border-border bg-card px-1.5 py-1">
+              <AnimatedPressable
+                pressScale={0.9}
+                onPress={() => handleShiftMonth(-1)}
+                className="p-1.5"
+                accessibilityLabel="Bulan sebelumnya"
+              >
+                <ChevronLeft size={15} color={colors.muted} />
+              </AnimatedPressable>
+              <AnimatedPressable
+                pressScale={0.96}
+                onPress={() => setPeriodPickerOpen(true)}
+                className="flex-row items-center px-2 py-1"
+                accessibilityLabel="Pilih bulan dan tahun"
+              >
+                <Text
+                  className="text-xs font-bold text-foreground"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {formatMonthLabel(yearMonth)}
+                </Text>
+                <ChevronDown
+                  size={13}
+                  color={colors.muted}
+                  style={{ marginLeft: 4 }}
+                />
+              </AnimatedPressable>
+              <AnimatedPressable
+                pressScale={0.9}
+                onPress={() => handleShiftMonth(1)}
+                className="p-1.5"
+                accessibilityLabel="Bulan berikutnya"
+              >
+                <ChevronRight size={15} color={colors.muted} />
+              </AnimatedPressable>
+            </View>
+
+            {/* Quick Year Stepper */}
+            <View className="flex-row items-center rounded-2xl border border-border bg-card px-1 py-1">
+              <AnimatedPressable
+                pressScale={0.9}
+                onPress={() => handleShiftYear(-1)}
+                className="p-1.5"
+                accessibilityLabel="Tahun sebelumnya"
+              >
+                <ChevronLeft size={14} color={colors.muted} />
+              </AnimatedPressable>
+              <AnimatedPressable
+                pressScale={0.95}
+                onPress={() => setPeriodPickerOpen(true)}
+                className="px-1.5 py-1"
+                accessibilityLabel="Pilih tahun"
+              >
+                <Text
+                  className="text-xs font-extrabold"
+                  style={{
+                    color: colors.accent,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                >
+                  {activeYear}
+                </Text>
+              </AnimatedPressable>
+              <AnimatedPressable
+                pressScale={0.9}
+                onPress={() => handleShiftYear(1)}
+                className="p-1.5"
+                accessibilityLabel="Tahun berikutnya"
+              >
+                <ChevronRight size={14} color={colors.muted} />
+              </AnimatedPressable>
+            </View>
+          </View>
+        ) : null}
 
         {/* Search Bar (Shared across both views) */}
         <View className="mt-3 flex-row items-center rounded-2xl border border-border bg-card px-3.5 py-2.5">
@@ -788,14 +844,26 @@ export default function HistoryScreen() {
                 >
                   <ChevronLeft size={15} color={colors.muted} />
                 </AnimatedPressable>
-                <Text
-                  className="px-2 text-xs font-bold text-foreground"
-                  style={{ fontVariant: ["tabular-nums"] }}
+                <AnimatedPressable
+                  pressScale={0.96}
+                  onPress={() => setPeriodPickerOpen(true)}
+                  className="flex-row items-center px-2 py-1"
+                  accessibilityLabel="Pilih bulan atau tahun"
                 >
-                  {calendarScope === "day"
-                    ? formatMonthLabel(yearMonth)
-                    : activeYear}
-                </Text>
+                  <Text
+                    className="text-xs font-bold text-foreground"
+                    style={{ fontVariant: ["tabular-nums"] }}
+                  >
+                    {calendarScope === "day"
+                      ? formatMonthLabel(yearMonth)
+                      : activeYear}
+                  </Text>
+                  <ChevronDown
+                    size={12}
+                    color={colors.muted}
+                    style={{ marginLeft: 3 }}
+                  />
+                </AnimatedPressable>
                 <AnimatedPressable
                   pressScale={0.9}
                   onPress={() =>
@@ -1150,6 +1218,24 @@ export default function HistoryScreen() {
           </AnimatedPressable>
         </View>
       ) : null}
+
+      {/* Month & Year Picker Modal */}
+      <MonthYearPickerModal
+        visible={periodPickerOpen}
+        yearMonth={yearMonth}
+        mode={
+          viewMode === "calendar" && calendarScope === "month"
+            ? "year-only"
+            : "month-year"
+        }
+        onClose={() => setPeriodPickerOpen(false)}
+        onSelect={(nextYm) => {
+          setYearMonth(nextYm);
+          if (!selectedDate.startsWith(nextYm)) {
+            setSelectedDate(`${nextYm}-01`);
+          }
+        }}
+      />
 
       {/* Detail & Edit Transaction Modal */}
       <TransactionEditModal

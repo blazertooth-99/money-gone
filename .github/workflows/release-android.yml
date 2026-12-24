@@ -1,0 +1,100 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=MoneyGone-${TAG}-android.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: TypeScript & Jest verification
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Expo Prebuild (Android)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build Android Release APK (Gradle)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare APK artifact & checksum
+        id: artifact
+        run: |
+          SRC="android/app/build/outputs/apk/release/app-release.apk"
+          DEST="${{ steps.meta.outputs.apk_name }}"
+          cp "$SRC" "$DEST"
+          SHA=$(sha256sum "$DEST" | awk '{print $1}')
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $(stat -c%s "$DEST") / 1048576}")
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+          echo "APK=${DEST} (${SIZE_MB} MB) SHA-256=${SHA}"
+
+      - name: Publish or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK="${{ steps.meta.outputs.apk_name }}"
+          SHA="${{ steps.artifact.outputs.sha256 }}"
+          SIZE_MB="${{ steps.artifact.outputs.size_mb }}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "MoneyGone ${TAG}" \
+              --notes "## MoneyGone ${TAG}
+
+          ### Ready-to-Install Android APK
+          - **Asset**: \`${APK}\` (${SIZE_MB} MB)
+          - **SHA-256**: \`${SHA}\`"
+          fi

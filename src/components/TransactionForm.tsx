@@ -1,14 +1,27 @@
 import { useEffect, useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { AlertTriangle, Calendar, Check, Trash2 } from "lucide-react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import {
+  AlertTriangle,
+  Calendar,
+  Check,
+  ChevronRight,
+  Trash2,
+  X,
+} from "lucide-react-native";
 import { AnimatedPressable, Button, Card } from "panelui-native";
 import type { CategoryRow, TransactionType } from "@/db";
 import { formatIsoDateTime } from "@/db";
 import { resolveReceiptUri } from "@/services/receiptStorage";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { SimpleDatePickerModal } from "@/components/SimpleDatePickerModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
-import { formatIdr, parseDigitsToInteger } from "@/utils/format";
+import {
+  formatDisplayDateTime,
+  formatIdr,
+  parseDigitsToInteger,
+} from "@/utils/format";
 
 export interface TransactionFormValues {
   type: TransactionType;
@@ -28,6 +41,7 @@ interface TransactionFormProps {
   submitLabel?: string;
   onSubmit: (values: TransactionFormValues) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  onUserEdit?: () => void;
   secondaryAction?: {
     label: string;
     destructive?: boolean;
@@ -44,6 +58,7 @@ export function TransactionForm({
   submitLabel = "Simpan Transaksi",
   onSubmit,
   onDirtyChange,
+  onUserEdit,
   secondaryAction,
 }: TransactionFormProps) {
   const { colors } = useAppTheme();
@@ -68,6 +83,14 @@ export function TransactionForm({
     initialValues?.receiptUri ?? null
   );
   const [error, setError] = useState<string | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+
+  // Auto-dismiss validation errors after 4 seconds so errors never get stuck
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(null), 4000);
+    return () => clearTimeout(timer);
+  }, [error]);
 
   useEffect(() => {
     if (!onDirtyChange || !initialValues) return;
@@ -106,6 +129,7 @@ export function TransactionForm({
 
   useEffect(() => {
     if (!initialValues) return;
+    setError(null);
     if (initialValues.type) setType(initialValues.type);
     if (initialValues.amount !== undefined) {
       setAmountText(initialValues.amount > 0 ? String(initialValues.amount) : "");
@@ -133,6 +157,11 @@ export function TransactionForm({
   const numericAmount = parseDigitsToInteger(amountText);
   const numericAdminFee = parseDigitsToInteger(adminFeeText);
 
+  const clearErrorAndNotify = () => {
+    if (error) setError(null);
+    onUserEdit?.();
+  };
+
   const handleSave = () => {
     if (numericAmount <= 0) {
       setError("Nominal harus lebih besar dari Rp 0.");
@@ -140,7 +169,7 @@ export function TransactionForm({
     }
     const trimmedDate = transactionDate.trim() || formatIsoDateTime();
     if (!ISO_DATE_PREFIX_REGEX.test(trimmedDate)) {
-      setError("Format tanggal harus ISO, contoh: 2026-12-23 14:30:00.");
+      setError("Format tanggal tidak valid. Pilih tanggal lewat kalender.");
       return;
     }
     setError(null);
@@ -192,7 +221,10 @@ export function TransactionForm({
       >
         <AnimatedPressable
           pressScale={0.98}
-          onPress={() => setType("EXPENSE")}
+          onPress={() => {
+            setType("EXPENSE");
+            clearErrorAndNotify();
+          }}
           className="flex-1 items-center rounded-lg py-2.5"
           style={
             type === "EXPENSE" ? { backgroundColor: colors.expense } : undefined
@@ -201,8 +233,7 @@ export function TransactionForm({
           <Text
             className="text-sm font-bold"
             style={{
-              color:
-                type === "EXPENSE" ? colors.accentText : colors.muted,
+              color: type === "EXPENSE" ? colors.accentText : colors.muted,
             }}
           >
             Pengeluaran
@@ -210,7 +241,10 @@ export function TransactionForm({
         </AnimatedPressable>
         <AnimatedPressable
           pressScale={0.98}
-          onPress={() => setType("INCOME")}
+          onPress={() => {
+            setType("INCOME");
+            clearErrorAndNotify();
+          }}
           className="flex-1 items-center rounded-lg py-2.5"
           style={
             type === "INCOME" ? { backgroundColor: colors.income } : undefined
@@ -219,8 +253,7 @@ export function TransactionForm({
           <Text
             className="text-sm font-bold"
             style={{
-              color:
-                type === "INCOME" ? colors.accentText : colors.muted,
+              color: type === "INCOME" ? colors.accentText : colors.muted,
             }}
           >
             Pemasukan
@@ -242,7 +275,10 @@ export function TransactionForm({
           </Text>
           <TextInput
             value={amountText}
-            onChangeText={(t) => setAmountText(t.replace(/[^\d]/g, ""))}
+            onChangeText={(t) => {
+              setAmountText(t.replace(/[^\d]/g, ""));
+              clearErrorAndNotify();
+            }}
             keyboardType="number-pad"
             placeholder="0"
             placeholderTextColor={colors.muted}
@@ -271,7 +307,10 @@ export function TransactionForm({
           </Text>
           <TextInput
             value={title}
-            onChangeText={setTitle}
+            onChangeText={(t) => {
+              setTitle(t);
+              clearErrorAndNotify();
+            }}
             placeholder="Contoh: Kopi Kenangan"
             placeholderTextColor={colors.muted}
             className="rounded-xl border border-border bg-card px-3.5 py-3 text-sm text-foreground"
@@ -283,7 +322,10 @@ export function TransactionForm({
           </Text>
           <TextInput
             value={adminFeeText}
-            onChangeText={(t) => setAdminFeeText(t.replace(/[^\d]/g, ""))}
+            onChangeText={(t) => {
+              setAdminFeeText(t.replace(/[^\d]/g, ""));
+              clearErrorAndNotify();
+            }}
             keyboardType="number-pad"
             placeholder="0"
             placeholderTextColor={colors.muted}
@@ -309,7 +351,10 @@ export function TransactionForm({
               <AnimatedPressable
                 key={cat.id}
                 pressScale={0.96}
-                onPress={() => setCategoryId(cat.id)}
+                onPress={() => {
+                  setCategoryId(cat.id);
+                  clearErrorAndNotify();
+                }}
                 className="flex-row items-center rounded-full border px-3.5 py-2"
                 style={{
                   backgroundColor: active ? colors.primary : colors.card,
@@ -335,29 +380,66 @@ export function TransactionForm({
         </View>
       </ScrollView>
 
-      {/* Tanggal ISO */}
+      {/* Tanggal & Waktu — Interactive DatePicker Trigger */}
       <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        Tanggal (ISO)
+        Tanggal &amp; Waktu
       </Text>
-      <View className="mb-4 flex-row items-center rounded-xl border border-border bg-card px-3.5 py-2.5">
-        <TextInput
-          value={transactionDate}
-          onChangeText={setTransactionDate}
-          placeholder="YYYY-MM-DD HH:mm:ss"
-          placeholderTextColor={colors.muted}
-          className="flex-1 text-sm text-foreground"
-          style={{ fontVariant: ["tabular-nums"] }}
-        />
-        <Calendar size={16} color={colors.muted} />
-      </View>
+      <AnimatedPressable
+        pressScale={0.985}
+        onPress={() => setDatePickerOpen(true)}
+        className="mb-4 flex-row items-center justify-between rounded-xl border border-border bg-card px-3.5 py-3"
+        accessibilityRole="button"
+        accessibilityLabel="Pilih tanggal dan waktu transaksi"
+      >
+        <View className="flex-row items-center flex-1">
+          <View className="mr-2.5 h-8 w-8 items-center justify-center rounded-lg bg-surface-secondary">
+            <Calendar size={15} color={colors.accent} />
+          </View>
+          <View className="flex-1">
+            <Text
+              className="text-sm font-semibold text-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {formatDisplayDateTime(transactionDate)}
+            </Text>
+            <Text
+              className="text-[11px] text-muted-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {transactionDate}
+            </Text>
+          </View>
+        </View>
+        <ChevronRight size={16} color={colors.muted} />
+      </AnimatedPressable>
 
       {/* Catatan */}
-      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        Catatan
-      </Text>
+      <View className="mb-1.5 flex-row items-center justify-between">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          Catatan
+        </Text>
+        {notes.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              setNotes("");
+              clearErrorAndNotify();
+            }}
+            hitSlop={8}
+            className="flex-row items-center"
+          >
+            <X size={12} color={colors.muted} />
+            <Text className="ml-0.5 text-[11px] font-medium text-muted-foreground">
+              Bersihkan
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
       <TextInput
         value={notes}
-        onChangeText={setNotes}
+        onChangeText={(t) => {
+          setNotes(t);
+          clearErrorAndNotify();
+        }}
         multiline
         numberOfLines={2}
         placeholder="Opsional..."
@@ -376,12 +458,24 @@ export function TransactionForm({
       ) : null}
 
       {error ? (
-        <Text
-          className="mb-3 text-xs font-semibold"
-          style={{ color: colors.expense }}
+        <Animated.View
+          entering={FadeIn.duration(150)}
+          className="mb-3 flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+          style={{
+            backgroundColor: colors.expenseSoft,
+            borderColor: colors.expense,
+          }}
         >
-          {error}
-        </Text>
+          <Text
+            className="flex-1 pr-2 text-xs font-semibold"
+            style={{ color: colors.expense }}
+          >
+            {error}
+          </Text>
+          <Pressable onPress={() => setError(null)} hitSlop={8}>
+            <X size={14} color={colors.expense} />
+          </Pressable>
+        </Animated.View>
       ) : null}
 
       <Button
@@ -390,7 +484,9 @@ export function TransactionForm({
         fullWidth
         className="rounded-2xl border-0"
         style={{ backgroundColor: colors.accent }}
-        startContent={<Check size={18} color={colors.accentText} strokeWidth={2.4} />}
+        startContent={
+          <Check size={18} color={colors.accentText} strokeWidth={2.4} />
+        }
       >
         <Text
           className="text-base font-bold"
@@ -434,6 +530,16 @@ export function TransactionForm({
           </Text>
         </Button>
       ) : null}
+
+      <SimpleDatePickerModal
+        visible={datePickerOpen}
+        value={transactionDate}
+        onClose={() => setDatePickerOpen(false)}
+        onConfirm={(iso) => {
+          setTransactionDate(iso);
+          clearErrorAndNotify();
+        }}
+      />
     </View>
   );
 }

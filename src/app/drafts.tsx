@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
-import { AlertTriangle, Check, RefreshCw, X } from "lucide-react-native";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  RefreshCw,
+  X,
+} from "lucide-react-native";
 import { AnimatedPressable, Badge, Button, Card } from "panelui-native";
 import {
   getAllCategories,
@@ -69,19 +75,37 @@ export default function DraftsScreen() {
     setDrafts((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/settings");
+    }
+  };
+
   return (
     <SafeAreaView
-      edges={["top"]}
+      edges={["top", "bottom"]}
       style={{ flex: 1, backgroundColor: colors.bg }}
     >
       <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-        <View className="flex-1 pr-3">
-          <Text className="text-xl font-extrabold tracking-tight text-foreground">
-            Draf Notifikasi
-          </Text>
-          <Text className="mt-0.5 text-xs text-muted-foreground">
-            Konfirmasi atau abaikan sebelum masuk saldo utama
-          </Text>
+        <View className="flex-1 flex-row items-center pr-3">
+          <AnimatedPressable
+            pressScale={0.92}
+            onPress={handleBack}
+            className="mr-3 h-9 w-9 items-center justify-center rounded-xl border border-border bg-card"
+            accessibilityLabel="Kembali ke Pengaturan"
+          >
+            <ArrowLeft size={17} color={colors.text} />
+          </AnimatedPressable>
+          <View className="flex-1">
+            <Text className="text-lg font-extrabold tracking-tight text-foreground">
+              Draf Notifikasi
+            </Text>
+            <Text className="mt-0.5 text-xs text-muted-foreground">
+              Konfirmasi atau abaikan sebelum masuk saldo utama
+            </Text>
+          </View>
         </View>
         <AnimatedPressable
           pressScale={0.94}

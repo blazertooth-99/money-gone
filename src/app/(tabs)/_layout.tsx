@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Tabs } from "expo-router";
 import {
-  LayoutGrid,
+  BarChart3,
   History,
-  SquarePen,
-  Inbox,
+  LayoutGrid,
   Settings,
+  SquarePen,
 } from "lucide-react-native";
 import { getTransactionsByStatus } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
@@ -100,9 +100,22 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="drafts"
+        name="analytics"
         options={{
-          title: "Draf",
+          title: "Grafik",
+          tabBarIcon: ({ color, focused }) => (
+            <BarChart3
+              size={21}
+              color={color}
+              strokeWidth={focused ? 2.2 : 1.75}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Pengaturan",
           tabBarBadge: draftCount > 0 ? draftCount : undefined,
           tabBarBadgeStyle: {
             backgroundColor: colors.warning,
@@ -111,7 +124,7 @@ export default function TabLayout() {
             fontWeight: "700",
           },
           tabBarIcon: ({ color, focused }) => (
-            <Inbox
+            <Settings
               size={21}
               color={color}
               strokeWidth={focused ? 2.2 : 1.75}
@@ -120,19 +133,6 @@ export default function TabLayout() {
         }}
         listeners={{
           tabPress: () => syncDrafts(),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "Pengaturan",
-          tabBarIcon: ({ color, focused }) => (
-            <Settings
-              size={21}
-              color={color}
-              strokeWidth={focused ? 2.2 : 1.75}
-            />
-          ),
         }}
       />
     </Tabs>

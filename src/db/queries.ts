@@ -391,6 +391,95 @@ export function deleteTransactionsBatch(
   return { deletedCount, orphanReceiptUris };
 }
 
+export interface CategoryRecapItem {
+  categoryId: string | null;
+  categoryName: string;
+  categoryIcon: string;
+  type: TransactionType;
+  totalAmount: number;
+  count: number;
+}
+
+export function getCategoryRecapByPeriod(period: string): CategoryRecapItem[] {
+  const formatPattern = period.length === 4 ? "%Y" : "%Y-%m";
+  const rows = db
+    .select({
+      categoryId: transactions.categoryId,
+      categoryName: sql<string>`COALESCE(${categories.name}, 'Lainnya')`,
+      categoryIcon: sql<string>`COALESCE(${categories.icon}, 'circle-ellipsis')`,
+      type: transactions.type,
+      totalAmount: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`,
+      count: sql<number>`COUNT(*)`,
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(
+      and(
+        eq(transactions.status, "CONFIRMED"),
+        sql`strftime(${formatPattern}, ${transactions.transactionDate}) = ${period}`
+      )
+    )
+    .groupBy(transactions.categoryId, transactions.type)
+    .orderBy(sql`SUM(${transactions.amount}) DESC`)
+    .all();
+
+  return rows.map((r) => ({
+    categoryId: r.categoryId,
+    categoryName: r.categoryName,
+    categoryIcon: r.categoryIcon,
+    type: r.type,
+    totalAmount: Math.trunc(r.totalAmount),
+    count: Math.trunc(r.count),
+  }));
+}
+
+/**
+ * Returns local receipt_uri values belonging exclusively to transactions whose
+ * transaction_date is strictly older than cutoffIso (YYYY-MM-DD HH:mm:ss).
+ * Any receipt still referenced by a newer transaction is preserved.
+ */
+export function getReceiptUrisOlderThan(cutoffIso: string): string[] {
+  const olderRows = db
+    .select({ receiptUri: transactions.receiptUri })
+    .from(transactions)
+    .where(
+      and(
+        sql`${transactions.receiptUri} IS NOT NULL`,
+        sql`${transactions.receiptUri} != ''`,
+        sql`${transactions.transactionDate} < ${cutoffIso}`
+      )
+    )
+    .all();
+
+  if (olderRows.length === 0) return [];
+
+  const newerRows = db
+    .select({ receiptUri: transactions.receiptUri })
+    .from(transactions)
+    .where(
+      and(
+        sql`${transactions.receiptUri} IS NOT NULL`,
+        sql`${transactions.receiptUri} != ''`,
+        sql`${transactions.transactionDate} >= ${cutoffIso}`
+      )
+    )
+    .all();
+
+  const stillNeeded = new Set<string>();
+  for (const r of newerRows) {
+    if (r.receiptUri) stillNeeded.add(r.receiptUri);
+  }
+
+  const uniqueOld = new Set<string>();
+  for (const r of olderRows) {
+    if (r.receiptUri && !stillNeeded.has(r.receiptUri)) {
+      uniqueOld.add(r.receiptUri);
+    }
+  }
+
+  return Array.from(uniqueOld);
+}
+
 export function clearReceiptUris(relativePaths: readonly string[]): number {
   if (relativePaths.length === 0) return 0;
   let updated = 0;

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  Image,
   Linking,
   Modal,
   ScrollView,
@@ -10,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import type { User } from "@react-native-google-signin/google-signin";
 import {
   AlertCircle,
@@ -21,6 +22,7 @@ import {
   ChevronRight,
   CloudUpload,
   FileSpreadsheet,
+  Inbox,
   LogIn,
   LogOut,
   Moon,
@@ -41,7 +43,8 @@ import {
   openBatteryOptimizationSettings,
   openNotificationSettings,
 } from "../../../modules/notification-listener";
-import { getLatestSyncLog } from "@/db";
+import { getLatestSyncLog, getTransactionsByStatus } from "@/db";
+import { ingestPendingNotifications } from "@/services/notificationIngest";
 import {
   getReceiptsOlderThanStats,
   purgeReceiptsOlderThan,
@@ -68,6 +71,8 @@ import {
   shiftYearMonth,
 } from "@/utils/format";
 
+const ICON_M = require("../../../assets/icon-m.png");
+
 type ExportMode = "monthly" | "yearly";
 
 const THEME_OPTIONS: ReadonlyArray<{
@@ -85,6 +90,7 @@ export default function SettingsScreen() {
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [batteryUnrestricted, setBatteryUnrestricted] = useState(false);
   const [lastCaptured, setLastCaptured] = useState(0);
+  const [draftCount, setDraftCount] = useState(0);
   const [oldStats, setOldStats] = useState<PurgeStats>({
     fileCount: 0,
     totalBytes: 0,
@@ -111,6 +117,12 @@ export default function SettingsScreen() {
     setLastCaptured(getLastCapturedAt());
     setGoogleUser(getCurrentGoogleUser());
     setLastSyncedAt(getLatestSyncLog()?.lastSyncedAt ?? null);
+    try {
+      ingestPendingNotifications();
+      setDraftCount(getTransactionsByStatus("DRAFT", 200).length);
+    } catch {
+      setDraftCount(0);
+    }
     try {
       const stats = await getReceiptsOlderThanStats(1);
       setOldStats(stats);
@@ -327,9 +339,74 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-        <Text className="mt-3 text-xl font-extrabold tracking-tight text-foreground">
-          Pengaturan
-        </Text>
+        <View className="mt-3 flex-row items-center">
+          <Image
+            source={ICON_M}
+            style={{ width: 26, height: 26, marginRight: 8 }}
+            resizeMode="contain"
+            accessibilityLabel="MonGone"
+          />
+          <Text className="text-xl font-extrabold tracking-tight text-foreground">
+            Pengaturan
+          </Text>
+        </View>
+
+        {/* Draf Notifikasi (Moved from Bottom Tabs) */}
+        <AnimatedPressable
+          pressScale={0.985}
+          onPress={() => router.push("/drafts")}
+          className="mt-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4"
+          accessibilityRole="button"
+          accessibilityLabel="Buka Draf Notifikasi"
+        >
+          <View className="flex-1 flex-row items-center pr-3">
+            <View
+              className="mr-3 h-10 w-10 items-center justify-center rounded-xl border border-border"
+              style={{
+                backgroundColor:
+                  draftCount > 0 ? colors.warningSoft : colors.surfaceSecondary,
+              }}
+            >
+              <Inbox
+                size={19}
+                color={draftCount > 0 ? colors.warning : colors.accent}
+              />
+            </View>
+            <View className="flex-1">
+              <Text className="text-base font-bold text-foreground">
+                Draf Notifikasi
+              </Text>
+              <Text className="mt-0.5 text-xs text-muted-foreground">
+                Konfirmasi atau abaikan transaksi otomatis dari notifikasi
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center">
+            <Badge
+              size="sm"
+              variant={draftCount > 0 ? "warning" : "secondary"}
+              className="mr-1.5 rounded-full px-2.5 py-0.5"
+              style={{
+                backgroundColor:
+                  draftCount > 0
+                    ? colors.warningSoft
+                    : colors.surfaceSecondary,
+              }}
+            >
+              <Text
+                className="text-[11px] font-bold"
+                style={{
+                  color:
+                    draftCount > 0 ? colors.badgeWarmText : colors.muted,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {draftCount > 0 ? `${draftCount} draf` : "Kosong"}
+              </Text>
+            </Badge>
+            <ChevronRight size={16} color={colors.muted} />
+          </View>
+        </AnimatedPressable>
 
         {/* Tampilan & Tema (Light / Dark / System Switcher) */}
         <Card className="mt-4 p-4 shadow-none">
@@ -661,7 +738,7 @@ export default function SettingsScreen() {
                   </Text>
                   <Text className="mt-1 text-xs leading-4 text-muted-foreground">
                     Transaksi dari m-BCA/myBCA, OCTO Mobile, GoPay, ShopeePay,
-                    dan DANA otomatis masuk ke tab Draf.
+                    dan DANA otomatis masuk ke menu Draf Notifikasi di Pengaturan.
                   </Text>
 
                   <View className="mt-2.5 gap-1.5">

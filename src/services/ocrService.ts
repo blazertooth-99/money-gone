@@ -5,10 +5,12 @@ import TextRecognition, {
 } from "@react-native-ml-kit/text-recognition";
 import {
   compressAndSaveReceipt,
+  parseIsoDateToDate,
   type SavedReceipt,
 } from "@/services/receiptStorage";
 import {
   parseReceiptText,
+  validateReceiptText,
   type CategoryKeywordSource,
   type ParsedTransaction,
 } from "@/parsers";
@@ -23,6 +25,7 @@ const MAX_TILES = 6;
 
 export interface OcrScanResult {
   ok: boolean;
+  notReceipt?: boolean;
   fallbackManual: boolean;
   savedReceipt: SavedReceipt | null;
   rawText: string;
@@ -229,34 +232,11 @@ export async function scanReceiptFromImage(
         : "OCR gagal diproses. Silakan isi data secara manual.";
   }
 
-  // 2. Separately compress (1280px, JPEG 80%) and archive the receipt copy into YYYY-MM/
-  let savedReceipt: SavedReceipt | null = null;
-  try {
-    savedReceipt = await compressAndSaveReceipt(rawImageUri);
-  } catch (err) {
-    if (!rawText) {
-      return {
-        ok: false,
-        fallbackManual: true,
-        savedReceipt: null,
-        rawText: "",
-        parsed: null,
-        amountCandidates: [],
-        ambiguousTotal: false,
-        warning: null,
-        error:
-          err instanceof Error
-            ? `Gagal menyimpan foto nota: ${err.message}`
-            : "Gagal memproses foto nota.",
-      };
-    }
-  }
-
   if (ocrError) {
     return {
       ok: false,
       fallbackManual: true,
-      savedReceipt,
+      savedReceipt: null,
       rawText: "",
       parsed: null,
       amountCandidates: [],
@@ -269,15 +249,36 @@ export async function scanReceiptFromImage(
   if (!rawText || rawText.length < 4) {
     return {
       ok: false,
+      notReceipt: true,
       fallbackManual: true,
-      savedReceipt,
+      savedReceipt: null,
       rawText: "",
       parsed: null,
       amountCandidates: [],
       ambiguousTotal: false,
       warning: null,
       error:
-        "Foto terlalu buram atau teks nota tidak terbaca. Foto tetap tersimpan, silakan isi manual.",
+        "Foto terlalu buram atau teks nota tidak terbaca. Pastikan foto struk jelas lalu coba lagi.",
+    };
+  }
+
+  // 2. Validate that OCR text actually belongs to a receipt / invoice / transfer proof
+  // BEFORE archiving the image or filling the transaction form (blocks chat screenshots, etc.)
+  const validation = validateReceiptText(rawText);
+  if (!validation.isReceipt) {
+    return {
+      ok: false,
+      notReceipt: true,
+      fallbackManual: true,
+      savedReceipt: null,
+      rawText,
+      parsed: null,
+      amountCandidates: [],
+      ambiguousTotal: false,
+      warning: null,
+      error:
+        validation.reason ??
+        "Gambar tidak terdeteksi sebagai struk, nota, atau bukti transaksi. Pilih foto struk yang valid.",
     };
   }
 
@@ -285,6 +286,18 @@ export async function scanReceiptFromImage(
     inputSourceOverride: options?.inputSourceOverride,
     categories: options?.categories,
   });
+
+  // 3. Archive compressed receipt into YYYY-MM/ matching the receipt date when available
+  const archiveDate =
+    (parsed.transactionDate ? parseIsoDateToDate(parsed.transactionDate) : null) ??
+    new Date();
+
+  let savedReceipt: SavedReceipt | null = null;
+  try {
+    savedReceipt = await compressAndSaveReceipt(rawImageUri, archiveDate);
+  } catch {
+    // Keep parsed data even if archive copy failed
+  }
 
   const amountCandidates = parsed.amountCandidates ?? [];
   const ambiguousTotal = Boolean(parsed.ambiguousTotal);
@@ -300,6 +313,7 @@ export async function scanReceiptFromImage(
 
   return {
     ok: true,
+    notReceipt: false,
     fallbackManual: parsed.amount <= 0,
     savedReceipt,
     rawText,

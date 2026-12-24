@@ -7,7 +7,9 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   Camera,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Mic,
@@ -18,11 +20,14 @@ import {
   getAllCategories,
   getConfirmedTransactionsByPeriod,
   getMonthlySummary,
+  getYearlySummary,
   type CategoryRow,
   type PeriodSummary,
   type TransactionRow,
+  type YearlySummary,
 } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
+import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { TransactionCard } from "@/components/TransactionCard";
 import { TransactionEditModal } from "@/components/TransactionEditModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -33,7 +38,7 @@ import {
   shiftYearMonth,
 } from "@/utils/format";
 
-const MONGONE_LOGO = require("../../../assets/mongone-lettering.png");
+const ICON_M = require("../../../assets/icon-m.png");
 
 interface CategoryMeta {
   name: string;
@@ -43,6 +48,8 @@ interface CategoryMeta {
 export default function DashboardScreen() {
   const { colors } = useAppTheme();
   const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
+  const activeYear = yearMonth.slice(0, 4);
+
   const [summary, setSummary] = useState<PeriodSummary>({
     period: yearMonth,
     totalIncome: 0,
@@ -51,12 +58,22 @@ export default function DashboardScreen() {
     netBalance: 0,
     count: 0,
   });
+  const [yearlySummary, setYearlySummary] = useState<YearlySummary>({
+    period: activeYear,
+    totalIncome: 0,
+    totalExpense: 0,
+    totalAdminFee: 0,
+    netBalance: 0,
+    count: 0,
+    monthlyBreakdown: [],
+  });
   const [recent, setRecent] = useState<TransactionRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [categoryMap, setCategoryMap] = useState<Record<string, CategoryMeta>>(
     {}
   );
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(() => {
@@ -69,8 +86,9 @@ export default function DashboardScreen() {
     setCategoryMap(map);
 
     setSummary(getMonthlySummary(yearMonth));
+    setYearlySummary(getYearlySummary(activeYear));
     setRecent(getConfirmedTransactionsByPeriod(yearMonth).slice(0, 6));
-  }, [yearMonth]);
+  }, [yearMonth, activeYear]);
 
   useFocusEffect(
     useCallback(() => {
@@ -105,21 +123,27 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* Top Brand + Month Pill */}
+        {/* Top Brand + Tappable Month/Year Pill */}
         <View className="mt-3 flex-row items-center justify-between">
           <View className="flex-1 pr-2">
-            <Image
-              source={MONGONE_LOGO}
-              style={{ width: 112, height: 42, marginLeft: -6 }}
-              resizeMode="contain"
-              accessibilityLabel="MonGone"
-            />
-            <Text className="-mt-1 text-[11px] font-medium text-muted-foreground">
+            <View className="flex-row items-center">
+              <Image
+                source={ICON_M}
+                style={{ width: 26, height: 26, marginRight: 8 }}
+                resizeMode="contain"
+                accessibilityLabel="MonGone"
+              />
+              <Text className="text-xl font-extrabold tracking-tight text-foreground">
+                Mon
+                <Text style={{ color: colors.accent }}>Gone</Text>
+              </Text>
+            </View>
+            <Text className="mt-0.5 text-[11px] font-medium text-muted-foreground">
               Ringkasan Keuangan Terkonfirmasi
             </Text>
           </View>
 
-          <View className="flex-row items-center rounded-full border border-border bg-card px-1.5 py-1">
+          <View className="flex-row items-center rounded-full border border-border bg-card px-1 py-0.5">
             <AnimatedPressable
               pressScale={0.9}
               onPress={() => setYearMonth((prev) => shiftYearMonth(prev, -1))}
@@ -128,9 +152,21 @@ export default function DashboardScreen() {
             >
               <ChevronLeft size={15} color={colors.muted} />
             </AnimatedPressable>
-            <Text className="px-1.5 text-xs font-semibold text-foreground">
-              {formatMonthLabel(yearMonth)}
-            </Text>
+            <AnimatedPressable
+              pressScale={0.96}
+              onPress={() => setPeriodPickerOpen(true)}
+              className="flex-row items-center px-1.5 py-1"
+              accessibilityLabel="Pilih bulan dan tahun"
+            >
+              <Text className="text-xs font-semibold text-foreground">
+                {formatMonthLabel(yearMonth)}
+              </Text>
+              <ChevronDown
+                size={12}
+                color={colors.muted}
+                style={{ marginLeft: 3 }}
+              />
+            </AnimatedPressable>
             <AnimatedPressable
               pressScale={0.9}
               onPress={() => setYearMonth((prev) => shiftYearMonth(prev, 1))}
@@ -142,7 +178,7 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Main Retro Summary Card */}
+        {/* Monthly Balance Summary Card */}
         <Animated.View entering={FadeInDown.duration(200)}>
           <Card className="mt-4 p-5 shadow-none">
             <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -151,8 +187,7 @@ export default function DashboardScreen() {
             <Text
               className="mt-1.5 text-[30px] font-extrabold tracking-tight"
               style={{
-                color:
-                  summary.netBalance >= 0 ? colors.text : colors.expense,
+                color: summary.netBalance >= 0 ? colors.text : colors.expense,
                 fontVariant: ["tabular-nums"],
               }}
             >
@@ -223,8 +258,92 @@ export default function DashboardScreen() {
           </Card>
         </Animated.View>
 
+        {/* Yearly Balance Summary Card */}
+        <Animated.View entering={FadeInDown.delay(40).duration(200)}>
+          <AnimatedPressable
+            pressScale={0.985}
+            onPress={() => router.push("/(tabs)/analytics")}
+            className="mt-3 rounded-2xl border border-border bg-card p-4"
+            accessibilityLabel={`Ringkasan saldo tahun ${activeYear}, ketuk untuk membuka grafik`}
+          >
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center">
+                <View className="mr-2 h-7 w-7 items-center justify-center rounded-lg bg-surface-secondary">
+                  <BarChart3 size={14} color={colors.accent} />
+                </View>
+                <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Saldo Bersih Tahun {activeYear}
+                </Text>
+              </View>
+              <View className="flex-row items-center">
+                <Text
+                  className="text-[11px] font-semibold"
+                  style={{ color: colors.accent }}
+                >
+                  Grafik
+                </Text>
+                <ArrowRight
+                  size={12}
+                  color={colors.accent}
+                  style={{ marginLeft: 2 }}
+                />
+              </View>
+            </View>
+
+            <View className="mt-2 flex-row items-baseline justify-between">
+              <Text
+                className="text-xl font-extrabold tracking-tight"
+                style={{
+                  color:
+                    yearlySummary.netBalance >= 0
+                      ? colors.text
+                      : colors.expense,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {formatIdr(yearlySummary.netBalance)}
+              </Text>
+              <Text
+                className="text-[11px] font-medium text-muted-foreground"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {yearlySummary.count} transaksi
+              </Text>
+            </View>
+
+            <View className="mt-2.5 flex-row gap-2.5 border-t border-border pt-2.5">
+              <View className="flex-1 flex-row items-center">
+                <ArrowDownLeft size={13} color={colors.income} />
+                <Text
+                  className="ml-1 text-xs font-bold"
+                  style={{
+                    color: colors.income,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                  numberOfLines={1}
+                >
+                  {formatIdr(yearlySummary.totalIncome)}
+                </Text>
+              </View>
+              <View className="flex-1 flex-row items-center justify-end">
+                <ArrowUpRight size={13} color={colors.expense} />
+                <Text
+                  className="ml-1 text-xs font-bold"
+                  style={{
+                    color: colors.expense,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                  numberOfLines={1}
+                >
+                  {formatIdr(yearlySummary.totalExpense)}
+                </Text>
+              </View>
+            </View>
+          </AnimatedPressable>
+        </Animated.View>
+
         {/* Akses Cepat */}
-        <Animated.View entering={FadeInDown.delay(50).duration(200)}>
+        <Animated.View entering={FadeInDown.delay(75).duration(200)}>
           <Text className="mt-5 mb-2.5 text-sm font-bold text-foreground">
             Akses Cepat
           </Text>
@@ -286,7 +405,7 @@ export default function DashboardScreen() {
         </Animated.View>
 
         {/* Transaksi Terbaru */}
-        <Animated.View entering={FadeInDown.delay(90).duration(200)}>
+        <Animated.View entering={FadeInDown.delay(110).duration(200)}>
           <View className="mt-6 flex-row items-center justify-between">
             <Text className="text-sm font-bold text-foreground">
               Transaksi Terbaru
@@ -333,6 +452,13 @@ export default function DashboardScreen() {
           </View>
         </Animated.View>
       </ScrollView>
+
+      <MonthYearPickerModal
+        visible={periodPickerOpen}
+        yearMonth={yearMonth}
+        onClose={() => setPeriodPickerOpen(false)}
+        onSelect={(nextYm) => setYearMonth(nextYm)}
+      />
 
       <TransactionEditModal
         transaction={editingTx}
