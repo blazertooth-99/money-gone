@@ -1,11 +1,10 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withTiming,
@@ -18,119 +17,233 @@ interface BalanceMoodCatProps {
   /** Net balance amount: < 0 crying cat, > 0 joyful smiling cat, === 0 calm cat */
   netBalance: number;
   size?: number;
-  /** Compact mode for tighter headers like Yearly Balance card */
+  /** Compact mode renders crisp static teardrops/sparkles with zero animation loop overhead */
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
+function TeardropSvg({
+  width,
+  height,
+  fill,
+  stroke,
+}: {
+  width: number;
+  height: number;
+  fill: string;
+  stroke: string;
+}) {
+  return (
+    <Svg width={width} height={height} viewBox="0 0 12 16">
+      <Path
+        d="M 6 1 C 6 1 11 7.2 11 10.6 C 11 13.4 8.8 15.2 6 15.2 C 3.2 15.2 1 13.4 1 10.6 C 1 7.2 6 1 6 1 Z"
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={1.2}
+      />
+      <Path
+        d="M 4.4 9.5 C 4.2 10.8 4.6 12 5.3 12.6"
+        stroke="#FFFFFF"
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+function SparkleSvg({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16">
+      <Path
+        d="M 8 1 Q 9.5 6.5 15 8 Q 9.5 9.5 8 15 Q 6.5 9.5 1 8 Q 6.5 6.5 8 1 Z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
 /**
- * Expressive reactive balance cat for Dashboard Monthly & Yearly cards:
- * - Minus (< 0): adorable crying cat (`cat_worried_flat`) with gentle sad-shiver
- *   and softly falling pastel-blue animated teardrops.
- * - Plus (> 0): cheerful smiling cat (`cat_cheerful_calico`) with happy bounce
- *   and twinkling pastel sparkles.
- * - Zero (=== 0): peaceful neutral cat (`cat_calm_white`).
+ * Animated version used ONLY on the hero Monthly Balance card:
+ * Single lightweight shared value (zero nested loops).
  */
-export function BalanceMoodCat({
+const AnimatedHeroMoodCat = memo(function AnimatedHeroMoodCat({
+  mood,
+  size,
+  tearColor,
+  tearStroke,
+  sparkleColor,
+  secondarySparkleColor,
+  style,
+}: {
+  mood: "negative" | "positive";
+  size: number;
+  tearColor: string;
+  tearStroke: string;
+  sparkleColor: string;
+  secondarySparkleColor: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const reducedMotion = useReducedMotion();
+  const pulse = useSharedValue(0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      pulse.value = 0.5;
+      return;
+    }
+    pulse.value = 0;
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 1100, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      false
+    );
+  }, [mood, reducedMotion, pulse]);
+
+  const motionStyle = useAnimatedStyle(() => {
+    if (mood === "negative") {
+      return {
+        transform: [{ translateY: pulse.value * 5 }],
+        opacity: 0.55 + pulse.value * 0.45,
+      };
+    }
+    return {
+      transform: [{ scale: 0.85 + pulse.value * 0.25 }],
+      opacity: 0.72 + pulse.value * 0.28,
+    };
+  });
+
+  const catName =
+    mood === "negative" ? "cat_worried_flat" : "cat_cheerful_calico";
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        {
+          width: size + 16,
+          height: size + 10,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        style,
+      ]}
+    >
+      <CatSticker
+        name={catName}
+        size={size}
+        accessibilityLabel={
+          mood === "negative"
+            ? "Kucing menangis karena saldo minus"
+            : "Kucing ceria tersenyum karena saldo positif"
+        }
+      />
+
+      {mood === "negative" ? (
+        <>
+          <Animated.View
+            style={[
+              {
+                position: "absolute",
+                left: 12,
+                top: Math.round(size * 0.54),
+              },
+              motionStyle,
+            ]}
+          >
+            <TeardropSvg
+              width={10}
+              height={13}
+              fill={tearColor}
+              stroke={tearStroke}
+            />
+          </Animated.View>
+          <Animated.View
+            style={[
+              {
+                position: "absolute",
+                right: 13,
+                top: Math.round(size * 0.52),
+              },
+              motionStyle,
+            ]}
+          >
+            <TeardropSvg
+              width={9}
+              height={12}
+              fill={tearColor}
+              stroke={tearStroke}
+            />
+          </Animated.View>
+        </>
+      ) : (
+        <>
+          <Animated.View
+            style={[
+              { position: "absolute", right: 2, top: 2 },
+              motionStyle,
+            ]}
+          >
+            <SparkleSvg size={13} color={sparkleColor} />
+          </Animated.View>
+          <Animated.View
+            style={[
+              { position: "absolute", left: 3, top: 6 },
+              motionStyle,
+            ]}
+          >
+            <SparkleSvg size={9} color={secondarySparkleColor} />
+          </Animated.View>
+        </>
+      )}
+    </View>
+  );
+});
+
+/**
+ * Expressive reactive balance cat for Dashboard Monthly & Yearly cards + Grafik:
+ * - Minus (< 0): crying cat (`cat_worried_flat`) with cute pastel teardrops.
+ * - Plus (> 0): cheerful smiling cat (`cat_cheerful_calico`) with sparkles.
+ * - Zero (=== 0): calm neutral cat (`cat_calm_white`).
+ */
+export const BalanceMoodCat = memo(function BalanceMoodCat({
   netBalance,
   size = 62,
   compact = false,
   style,
 }: BalanceMoodCatProps) {
   const { isDark, resolvedTheme } = useAppTheme();
-  const reducedMotion = useReducedMotion();
 
   const mood: "negative" | "positive" | "neutral" =
     netBalance < 0 ? "negative" : netBalance > 0 ? "positive" : "neutral";
 
-  const tearProgress = useSharedValue(0);
-  const sparkleScale = useSharedValue(0.85);
-  const shiverAngle = useSharedValue(0);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      tearProgress.value = 0.4;
-      sparkleScale.value = 1;
-      shiverAngle.value = 0;
-      return;
-    }
-
-    if (mood === "negative") {
-      tearProgress.value = 0;
-      tearProgress.value = withRepeat(
-        withSequence(
-          withTiming(1, { duration: 1150, easing: Easing.in(Easing.quad) }),
-          withDelay(280, withTiming(0, { duration: 1 }))
-        ),
-        -1,
-        false
-      );
-      shiverAngle.value = withRepeat(
-        withSequence(
-          withTiming(-2.2, { duration: 420, easing: Easing.inOut(Easing.sin) }),
-          withTiming(2.2, { duration: 420, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 360, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        false
-      );
-    } else if (mood === "positive") {
-      sparkleScale.value = withRepeat(
-        withSequence(
-          withTiming(1.18, { duration: 750, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0.82, { duration: 750, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        false
-      );
-      shiverAngle.value = 0;
-    } else {
-      tearProgress.value = 0;
-      sparkleScale.value = 1;
-      shiverAngle.value = 0;
-    }
-  }, [mood, reducedMotion, tearProgress, sparkleScale, shiverAngle]);
-
-  const catTiltStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${shiverAngle.value}deg` }],
-  }));
-
-  const leftTearStyle = useAnimatedStyle(() => ({
-    opacity:
-      tearProgress.value < 0.15
-        ? tearProgress.value / 0.15
-        : tearProgress.value > 0.78
-          ? (1 - tearProgress.value) / 0.22
-          : 0.95,
-    transform: [{ translateY: tearProgress.value * (compact ? 6 : 11) }],
-  }));
-
-  const rightTearStyle = useAnimatedStyle(() => {
-    const delayed = Math.max(0, Math.min(1, (tearProgress.value - 0.22) / 0.78));
-    return {
-      opacity:
-        delayed < 0.15
-          ? delayed / 0.15
-          : delayed > 0.78
-            ? (1 - delayed) / 0.22
-            : 0.95,
-      transform: [{ translateY: delayed * (compact ? 5.5 : 10) }],
-    };
-  });
-
-  const sparkleAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sparkleScale.value }],
-    opacity: 0.75 + (sparkleScale.value - 0.82) * 0.6,
-  }));
-
   const tearColor = isDark ? "#93C5FD" : "#6CB4EE";
-  const tearHighlight = "#FFFFFF";
+  const tearStroke = isDark ? "#FFF6E9" : "#3E3233";
   const sparkleColor =
     resolvedTheme === "pink"
       ? "#F7A49E"
       : isDark
         ? "#ECC06A"
         : "#E09A43";
+  const secondarySparkleColor =
+    resolvedTheme === "pink" ? "#948D71" : "#7CC49B";
+
+  if (!compact && mood !== "neutral") {
+    return (
+      <AnimatedHeroMoodCat
+        mood={mood}
+        size={size}
+        tearColor={tearColor}
+        tearStroke={tearStroke}
+        sparkleColor={sparkleColor}
+        secondarySparkleColor={secondarySparkleColor}
+        style={style}
+      />
+    );
+  }
 
   const catName =
     mood === "negative"
@@ -138,10 +251,6 @@ export function BalanceMoodCat({
       : mood === "positive"
         ? "cat_cheerful_calico"
         : "cat_calm_white";
-
-  const tearW = compact ? 7 : 10;
-  const tearH = compact ? 9 : 13;
-  const starSize = compact ? 9 : 13;
 
   return (
     <View
@@ -156,120 +265,56 @@ export function BalanceMoodCat({
         style,
       ]}
     >
-      <Animated.View style={mood === "negative" ? catTiltStyle : undefined}>
-        <CatSticker
-          name={catName}
-          size={size}
-          animate={mood === "positive" ? "bob" : "none"}
-          accessibilityLabel={
-            mood === "negative"
-              ? "Kucing menangis karena saldo minus"
-              : mood === "positive"
-                ? "Kucing ceria tersenyum karena saldo positif"
-                : "Kucing tenang"
-          }
-        />
-      </Animated.View>
+      <CatSticker
+        name={catName}
+        size={size}
+        accessibilityLabel={
+          mood === "negative"
+            ? "Kucing menangis karena saldo minus"
+            : mood === "positive"
+              ? "Kucing ceria tersenyum karena saldo positif"
+              : "Kucing tenang"
+        }
+      />
 
-      {/* Animated falling cute pastel teardrops when balance is negative */}
       {mood === "negative" ? (
         <>
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                left: compact ? 6 : 12,
-                top: Math.round(size * 0.54),
-              },
-              leftTearStyle,
-            ]}
+          <View
+            style={{
+              position: "absolute",
+              left: 5,
+              top: Math.round(size * 0.56),
+            }}
           >
-            <Svg width={tearW} height={tearH} viewBox="0 0 12 16">
-              <Path
-                d="M 6 1 C 6 1 11 7.2 11 10.6 C 11 13.4 8.8 15.2 6 15.2 C 3.2 15.2 1 13.4 1 10.6 C 1 7.2 6 1 6 1 Z"
-                fill={tearColor}
-                stroke={isDark ? "#FFF6E9" : "#3E3233"}
-                strokeWidth={1.2}
-              />
-              <Path
-                d="M 4.4 9.5 C 4.2 10.8 4.6 12 5.3 12.6"
-                stroke={tearHighlight}
-                strokeWidth={1.3}
-                strokeLinecap="round"
-                fill="none"
-              />
-            </Svg>
-          </Animated.View>
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                right: compact ? 7 : 13,
-                top: Math.round(size * 0.52),
-              },
-              rightTearStyle,
-            ]}
+            <TeardropSvg
+              width={7}
+              height={9}
+              fill={tearColor}
+              stroke={tearStroke}
+            />
+          </View>
+          <View
+            style={{
+              position: "absolute",
+              right: 5,
+              top: Math.round(size * 0.54),
+            }}
           >
-            <Svg width={tearW * 0.9} height={tearH * 0.9} viewBox="0 0 12 16">
-              <Path
-                d="M 6 1 C 6 1 11 7.2 11 10.6 C 11 13.4 8.8 15.2 6 15.2 C 3.2 15.2 1 13.4 1 10.6 C 1 7.2 6 1 6 1 Z"
-                fill={tearColor}
-                stroke={isDark ? "#FFF6E9" : "#3E3233"}
-                strokeWidth={1.2}
-              />
-              <Path
-                d="M 4.4 9.5 C 4.2 10.8 4.6 12 5.3 12.6"
-                stroke={tearHighlight}
-                strokeWidth={1.3}
-                strokeLinecap="round"
-                fill="none"
-              />
-            </Svg>
-          </Animated.View>
+            <TeardropSvg
+              width={6.5}
+              height={8.5}
+              fill={tearColor}
+              stroke={tearStroke}
+            />
+          </View>
         </>
       ) : null}
 
-      {/* Twinkling sparkles when balance is positive */}
       {mood === "positive" ? (
-        <>
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                right: compact ? 0 : 2,
-                top: compact ? 0 : 2,
-              },
-              sparkleAnimStyle,
-            ]}
-          >
-            <Svg width={starSize} height={starSize} viewBox="0 0 16 16">
-              <Path
-                d="M 8 1 Q 9.5 6.5 15 8 Q 9.5 9.5 8 15 Q 6.5 9.5 1 8 Q 6.5 6.5 8 1 Z"
-                fill={sparkleColor}
-              />
-            </Svg>
-          </Animated.View>
-          {!compact ? (
-            <Animated.View
-              style={[
-                {
-                  position: "absolute",
-                  left: 3,
-                  top: 6,
-                },
-                sparkleAnimStyle,
-              ]}
-            >
-              <Svg width={9} height={9} viewBox="0 0 16 16">
-                <Path
-                  d="M 8 1 Q 9.5 6.5 15 8 Q 9.5 9.5 8 15 Q 6.5 9.5 1 8 Q 6.5 6.5 8 1 Z"
-                  fill={resolvedTheme === "pink" ? "#948D71" : "#7CC49B"}
-                />
-              </Svg>
-            </Animated.View>
-          ) : null}
-        </>
+        <View style={{ position: "absolute", right: 0, top: 0 }}>
+          <SparkleSvg size={9} color={sparkleColor} />
+        </View>
       ) : null}
     </View>
   );
-}
+});

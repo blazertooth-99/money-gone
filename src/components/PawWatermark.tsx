@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -6,7 +7,7 @@ import { useAppTheme } from "@/theme/ThemeProvider";
  * Ultra-subtle ambient paw & sparkle decoration rendered at 3–5% opacity
  * behind screen headers without reducing text or figure legibility.
  */
-export function PawWatermark() {
+export const PawWatermark = memo(function PawWatermark() {
   const { isDark, colors } = useAppTheme();
   const fill = isDark ? colors.primary : colors.text;
   const opacity = isDark ? 0.032 : 0.045;
@@ -36,7 +37,7 @@ export function PawWatermark() {
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

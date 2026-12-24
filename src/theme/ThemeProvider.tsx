@@ -4,10 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { Appearance, Platform, useColorScheme } from "react-native";
+import { useColorScheme } from "react-native";
 import * as FileSystem from "expo-file-system";
 import { PanelUITheme } from "panelui-native";
 import { Uniwind } from "uniwind";
@@ -38,6 +39,8 @@ interface ThemeContextValue {
   setLightVariant: (next: LightThemeVariant) => void;
 }
 
+type RuntimeThemeTarget = "light" | "dark" | "pink" | "system";
+
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function isValidPreference(value: unknown): value is ThemePreference {
@@ -65,35 +68,34 @@ function persistThemeConfig(
   ).catch(() => {});
 }
 
-function applyRuntimeTheme(
+function computeRuntimeTarget(
   preference: ThemePreference,
   lightVariant: LightThemeVariant,
   systemScheme: "light" | "dark" | null | undefined
-): void {
+): RuntimeThemeTarget {
+  if (preference === "dark") return "dark";
+  if (preference === "light") {
+    return lightVariant === "pink" ? "pink" : "light";
+  }
+  // preference === "system"
+  if (lightVariant === "pink") {
+    return systemScheme === "dark" ? "dark" : "pink";
+  }
+  return "system";
+}
+
+/**
+ * Applies Uniwind/PanelUI theme ONLY once per target change.
+ * IMPORTANT: Never call Appearance.setColorScheme() alongside Uniwind.setTheme("pink"),
+ * because Uniwind resets Appearance for custom named themes — alternating the two causes
+ * an infinite OS appearance ping-pong loop & Android ANR/force-close!
+ */
+function applyRuntimeTarget(target: RuntimeThemeTarget): void {
   try {
-    if (preference === "dark") {
-      PanelUITheme.setTheme("dark");
-      return;
-    }
-
-    if (preference === "light") {
-      if (lightVariant === "pink") {
-        Uniwind.setTheme("pink");
-        if (Platform.OS !== "web") {
-          Appearance.setColorScheme("light");
-        }
-      } else {
-        PanelUITheme.setTheme("light");
-      }
-      return;
-    }
-
-    // preference === "system"
-    if (lightVariant === "pink") {
-      // Keep OS appearance adaptive so systemScheme continues receiving device updates
-      Uniwind.setTheme(systemScheme === "dark" ? "dark" : "pink");
+    if (target === "pink") {
+      Uniwind.setTheme("pink");
     } else {
-      PanelUITheme.setTheme("system");
+      PanelUITheme.setTheme(target);
     }
   } catch {
     // No-op in environments where Uniwind runtime is mocked or not mounted yet
@@ -130,6 +132,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [lightVariant, setLightVariantState] =
     useState<LightThemeVariant>("warm");
   const [hydrated, setHydrated] = useState(false);
+  const lastAppliedTargetRef = useRef<RuntimeThemeTarget | null>(null);
+
+  const syncTargetIfNeeded = useCallback((target: RuntimeThemeTarget) => {
+    if (lastAppliedTargetRef.current === target) return;
+    lastAppliedTargetRef.current = target;
+    applyRuntimeTarget(target);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +146,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     async function loadSavedTheme() {
       const uri = getPrefUri();
       if (!uri) {
-        applyRuntimeTheme("light", "warm", systemScheme);
         if (active) setHydrated(true);
         return;
       }
@@ -157,16 +165,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             ? parsed.lightVariant
             : "warm";
 
-          applyRuntimeTheme(nextPref, nextVariant, systemScheme);
           if (active) {
             setPreferenceState(nextPref);
             setLightVariantState(nextVariant);
           }
-        } else {
-          applyRuntimeTheme("light", "warm", systemScheme);
         }
       } catch {
-        applyRuntimeTheme("light", "warm", systemScheme);
+        // Fallback to default light + warm
       } finally {
         if (active) setHydrated(true);
       }
@@ -178,26 +183,37 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Keep Uniwind theme synced when device OS color scheme changes under "system" + "pink"
+  // Only react to systemScheme when preference === "system"
+  const effectiveSystemScheme = preference === "system" ? systemScheme : null;
+  const runtimeTarget = computeRuntimeTarget(
+    preference,
+    lightVariant,
+    effectiveSystemScheme
+  );
+
   useEffect(() => {
     if (!hydrated) return;
-    applyRuntimeTheme(preference, lightVariant, systemScheme);
-  }, [hydrated, preference, lightVariant, systemScheme]);
+    syncTargetIfNeeded(runtimeTarget);
+  }, [hydrated, runtimeTarget, syncTargetIfNeeded]);
 
   const setPreference = useCallback(
     (next: ThemePreference) => {
       setPreferenceState(next);
-      applyRuntimeTheme(next, lightVariant, systemScheme);
+      const target = computeRuntimeTarget(
+        next,
+        lightVariant,
+        next === "system" ? systemScheme : null
+      );
+      syncTargetIfNeeded(target);
       persistThemeConfig(next, lightVariant);
     },
-    [lightVariant, systemScheme]
+    [lightVariant, systemScheme, syncTargetIfNeeded]
   );
 
   const setLightVariant = useCallback(
     (next: LightThemeVariant) => {
       setLightVariantState(next);
-      // 1-tap intuitive flow: if currently viewing dark (dark or system-in-dark),
-      // switch to light mode immediately so the chosen light palette previews right away.
+      // 1-tap intuitive flow: if currently viewing dark, switch to light mode immediately
       const currentlyDark =
         preference === "dark" ||
         (preference === "system" && systemScheme === "dark");
@@ -205,13 +221,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (nextPref !== preference) {
         setPreferenceState(nextPref);
       }
-      applyRuntimeTheme(nextPref, next, systemScheme);
+      const target = computeRuntimeTarget(
+        nextPref,
+        next,
+        nextPref === "system" ? systemScheme : null
+      );
+      syncTargetIfNeeded(target);
       persistThemeConfig(nextPref, next);
     },
-    [preference, systemScheme]
+    [preference, systemScheme, syncTargetIfNeeded]
   );
 
-  const resolvedTheme = resolveThemeName(preference, lightVariant, systemScheme);
+  const resolvedTheme = resolveThemeName(
+    preference,
+    lightVariant,
+    effectiveSystemScheme
+  );
   const activeThemeLabel = getThemeDisplayLabel(preference, resolvedTheme);
 
   const value = useMemo<ThemeContextValue>(

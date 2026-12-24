@@ -7,7 +7,7 @@
 **Local-first Android personal finance tracker reskinned with warm hand-drawn cat illustrations, pastel category timelines, and die-cut Dark Mode stickers — zero backend, zero subscription, full data ownership.**
 
 [![Edition](https://img.shields.io/badge/Edition-Theme%20v2%20Meow-F0C48B?style=flat-square&labelColor=3E3233)](CHANGELOG.md)
-[![Release](https://img.shields.io/badge/Download%20APK-v1.3.1--meow-B84D42?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.1-meow/MoneyGone-Meow-v1.3.1-meow-android.apk)
+[![Release](https://img.shields.io/badge/Download%20APK-v1.3.2--meow-B84D42?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk)
 [![Branch](https://img.shields.io/badge/Branch-theme%2Fmeow--cat--v2-3D7A5A?style=flat-square)](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](app.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
@@ -22,10 +22,10 @@
 
 | Edisi | Versi / Tag | Branch | Package ID | Direct Download APK |
 | :--- | :--- | :--- | :--- | :--- |
-| **MonGone Meow (Theme v2)** | [`v1.3.1-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.1-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.1-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.1-meow/MoneyGone-Meow-v1.3.1-meow-android.apk) |
+| **MonGone Meow (Theme v2)** | [`v1.3.2-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.2-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.2-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) |
 | **MonGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | `main` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
 
-> **Catatan Instalasi:** Kedua APK default memakai package ID `com.mongone.app` agar **Google Sign-In, Drive Backup, Google Sheets Export, dan Notification Listener** langsung berfungsi tanpa rekonfigurasi OAuth. Menginstall edisi Meow di atas edisi Retro v1.3.0 akan melakukan upgrade in-place (`versionCode 5 > 4`) tanpa menghapus database SQLite lokal Anda. Untuk install berdampingan (*side-by-side*), lihat opsi `APP_VARIANT=meow-standalone` di bawah.
+> **Catatan Instalasi:** Kedua APK default memakai package ID `com.mongone.app` agar **Google Sign-In, Drive Backup, Google Sheets Export, dan Notification Listener** langsung berfungsi tanpa rekonfigurasi OAuth. Menginstall edisi Meow (`v1.3.2-meow`, `versionCode 6`) di atas versi sebelumnya akan melakukan upgrade in-place tanpa menghapus database SQLite lokal Anda. Untuk install berdampingan (*side-by-side*), lihat opsi `APP_VARIANT=meow-standalone` di bawah.
 
 ---
 
@@ -36,7 +36,7 @@
 - **Strict Feature Freeze**: Zero changes to SQLite/Drizzle schema, transaction integer math, Indonesian voice parser, high-res tiled OCR + non-receipt guard, Kotlin `NotificationListenerService`, Share Intent bypass, Google Drive Backup, or `.xlsx` / Google Sheets export.
 - **Cozy Pastel Light Mode (`Meow Warm`)**: Warm cream paper (`#FFF8EE`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach, Butter, Sage Mint, Sky Mist, Blush), vertical date timelines, reactive peeking cats perched on cards/modals, and a floating pill bottom navigation bar.
 - **2nd Light Theme — `Meow Pink` (Blushing Peonies Palette)**: Romantic botanical petal-pink canvas (`#FCEEED`), soft peony highlights (`#F7C6C2`), coral peony accents (`#F7A49E`), muted sage cream surfaces (`#D9D7C2`), and olive stem organic accents (`#948D71`), paired with WCAG AA espresso-plum ink (`#3E3031`) so tabular Rupiah figures and calendars stay razor-sharp.
-- **Redesigned Cat-Themed Wordmark (`MonGone` & `MoneyGone`)**: Replaces the legacy collegiate/baseball lettering with a theme-reactive hand-drawn cat SVG wordmark (`MeowBrandWordmark.tsx`) featuring a cat-head `'M'` emblem, ears, paw motif, curled tail on `'e'`, peeking mascot, and illustrated `MEOW EDITION` splash ribbon (with warm die-cut stroke in Dark Mode).
+- **Redesigned Cat-Themed Wordmark (`MonGone` & `MoneyGone`)**: Custom hand-drawn transparent PNG brand assets (`meow-splash-logo-*.png` & `meow-header-logo-*.png`) rendered via GPU-cached `expo-image` with warm die-cut sticker outlines for Dark Mode — zero SVG `<TSpan>` font drift and instant startup performance.
 - **Comfy 2-Tier Theme Picker (`Pengaturan`)**: Clean segmented mode control (`Terang` · `Gelap` · `Sistem`) stacked above two symmetric mini-swatch palette cards (`Meow Warm` & `Meow Pink`) with a dynamic active-theme badge and 1-tap switching.
 - **Harmonic Espresso Dark Mode (`Meow Cocoa`)**: Avoids harsh pure black or cold blue-navy in favor of warm **Deep Cocoa (`#1B1615`)** and **Roasted Mocha (`#251F1E`)** surfaces paired with custom **die-cut warm-cream (`#FFF6E9`) sticker variants** for every cat asset so dark-brown hand-drawn outlines, whiskers, `?` marks, and swirls remain razor-sharp.
 

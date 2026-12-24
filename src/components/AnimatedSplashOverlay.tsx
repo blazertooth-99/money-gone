@@ -11,10 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BRAND } from "@/constants/theme";
-import {
-  MeowSplashPeekingMascot,
-  MeowSplashWordmark,
-} from "@/components/MeowBrandWordmark";
+import { MeowSplashLogo } from "@/components/MeowBrandWordmark";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 interface AnimatedSplashOverlayProps {
@@ -28,13 +25,10 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
   const nativeHiddenRef = useRef(false);
 
   const overlayOpacity = useSharedValue(1);
-  const catOpacity = useSharedValue(0);
-  const catTranslateY = useSharedValue(12);
   const shortOpacity = useSharedValue(0);
-  const shortScale = useSharedValue(0.9);
+  const shortScale = useSharedValue(0.92);
   const fullOpacity = useSharedValue(0);
-  const fullScaleX = useSharedValue(0.86);
-  const fullScaleY = useSharedValue(0.95);
+  const fullScale = useSharedValue(0.92);
 
   const handleComplete = () => {
     if (finishedRef.current) return;
@@ -49,85 +43,73 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
   };
 
   useEffect(() => {
+    // Hard safety net: splash overlay can NEVER stay stuck or block interaction
+    const safetyTimer = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {});
+      handleComplete();
+    }, 2200);
+
     if (reducedMotion) {
-      catOpacity.value = 1;
-      catTranslateY.value = 0;
       shortOpacity.value = 0;
-      fullOpacity.value = withTiming(1, { duration: 150 });
-      fullScaleX.value = 1;
-      fullScaleY.value = 1;
+      fullOpacity.value = withTiming(1, { duration: 140 });
+      fullScale.value = 1;
       overlayOpacity.value = withDelay(
-        250,
-        withTiming(0, { duration: 200 }, (done) => {
+        260,
+        withTiming(0, { duration: 180 }, (done) => {
           if (done) runOnJS(handleComplete)();
         })
       );
-      return;
+      return () => clearTimeout(safetyTimer);
     }
 
-    // Phase 1 (0-400ms): Peeking mascot + cute cat "MonGone" wordmark fade/scale in
-    catOpacity.value = withTiming(1, {
-      duration: 360,
-      easing: Easing.out(Easing.cubic),
-    });
-    catTranslateY.value = withTiming(0, {
-      duration: 400,
-      easing: Easing.out(Easing.cubic),
-    });
+    // Phase 1 (0-320ms): Crisp "MonGone" hand-drawn cat logo fades/scales in
     shortOpacity.value = withTiming(1, {
-      duration: 380,
+      duration: 300,
       easing: Easing.out(Easing.cubic),
     });
     shortScale.value = withTiming(1, {
-      duration: 400,
+      duration: 320,
       easing: Easing.out(Easing.cubic),
     });
 
-    // Phase 2 (450-1000ms): Smooth morph/crossfade + extend "MonGone" -> "MoneyGone" + ribbon
+    // Phase 2 (360-760ms): Smooth crossfade morph "MonGone" -> "MoneyGone · MEOW EDITION"
     shortOpacity.value = withDelay(
-      460,
+      360,
       withTiming(0, {
-        duration: 360,
+        duration: 280,
         easing: Easing.inOut(Easing.cubic),
       })
     );
     shortScale.value = withDelay(
-      450,
-      withTiming(1.06, {
-        duration: 420,
+      360,
+      withTiming(1.05, {
+        duration: 300,
         easing: Easing.inOut(Easing.cubic),
       })
     );
 
     fullOpacity.value = withDelay(
-      480,
+      380,
       withTiming(1, {
-        duration: 400,
+        duration: 340,
         easing: Easing.out(Easing.cubic),
       })
     );
-    fullScaleX.value = withDelay(
-      460,
+    fullScale.value = withDelay(
+      380,
       withTiming(1, {
-        duration: 500,
-        easing: Easing.out(Easing.cubic),
-      })
-    );
-    fullScaleY.value = withDelay(
-      460,
-      withTiming(1, {
-        duration: 460,
+        duration: 380,
         easing: Easing.out(Easing.cubic),
       })
     );
 
-    // Phase 3 (1450-1850ms): Fade-out overlay to Dashboard (total <= 1.85s)
+    // Phase 3 (1150-1450ms): Fast fade-out to Dashboard (snappy <= 1.45s launch)
     overlayOpacity.value = withDelay(
-      1450,
+      1150,
       withTiming(
         0,
         {
-          duration: 400,
+          duration: 300,
           easing: Easing.in(Easing.cubic),
         },
         (done) => {
@@ -135,15 +117,12 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
         }
       )
     );
+
+    return () => clearTimeout(safetyTimer);
   }, [reducedMotion]);
 
   const containerStyle = useAnimatedStyle(() => ({
     opacity: overlayOpacity.value,
-  }));
-
-  const catStyle = useAnimatedStyle(() => ({
-    opacity: catOpacity.value,
-    transform: [{ translateY: catTranslateY.value }],
   }));
 
   const shortStyle = useAnimatedStyle(() => ({
@@ -153,7 +132,7 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
 
   const fullStyle = useAnimatedStyle(() => ({
     opacity: fullOpacity.value,
-    transform: [{ scaleX: fullScaleX.value }, { scaleY: fullScaleY.value }],
+    transform: [{ scale: fullScale.value }],
   }));
 
   return (
@@ -167,17 +146,13 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
       ]}
       accessibilityLabel={BRAND.editionName}
     >
-      <Animated.View style={catStyle}>
-        <MeowSplashPeekingMascot />
-      </Animated.View>
-
       <View style={styles.logoStage}>
         <Animated.View style={[styles.logoLayer, shortStyle]}>
-          <MeowSplashWordmark word="short" />
+          <MeowSplashLogo variant="short" />
         </Animated.View>
 
         <Animated.View style={[styles.logoLayer, fullStyle]}>
-          <MeowSplashWordmark word="full" showRibbon />
+          <MeowSplashLogo variant="full" />
         </Animated.View>
       </View>
     </Animated.View>
@@ -193,7 +168,7 @@ const styles = StyleSheet.create({
   },
   logoStage: {
     width: 320,
-    height: 140,
+    height: 150,
     alignItems: "center",
     justifyContent: "center",
   },

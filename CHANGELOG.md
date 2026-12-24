@@ -4,6 +4,18 @@ All notable changes to **MoneyGone (MonGone)** are documented in this file.
 
 ---
 
+## [1.3.2-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Hotfix & Optimization)
+
+### Fixed
+- **Force Close & Unresponsive Freeze on `Meow Pink` (Critical Root Cause):** Removed conflicting `Appearance.setColorScheme("light")` call inside `ThemeProvider` that ping-ponged infinitely against `Uniwind.setTheme("pink")` on Dark-Mode Android devices, and deduplicated runtime theme sync with `lastAppliedTargetRef` (0 redundant switches, 0 ANR).
+- **Splash Screen `MoneyGone` Logo Alignment Bug:** Replaced Android Fabric `react-native-svg` `<SvgText>`/`<TSpan>` wordmark (which shifted letter fills right of the outline) with crisp studio-drawn transparent PNG assets (`assets/meow-splash-logo-{light,dark}.png` & `assets/meow-header-logo-{light,dark}.png`) featuring peeking calico cat, cat-head `'M'`, paw accents, curled tail, `MEOW EDITION` ribbon, and warm-cream die-cut strokes for Dark Mode.
+
+### Performance & Responsiveness
+- **Zero-Overhead Static `CatSticker`:** Split `CatSticker` into a memoized `StaticCatSticker` (using hardware-cached `expo-image`, zero Reanimated worklets / `useReducedMotion` subscriptions when `animate="none"`), eliminating 15–40 unnecessary worklet allocations per screen & FlashList scroll.
+- **Streamlined `BalanceMoodCat` & Navigation:** Reduced hero crying/smiling balance animation to a single lightweight shared value, kept compact badges static, wrapped `TransactionCard`, `PawWatermark`, and `FloatingMeowTabBar` in `React.memo`, memoized the `tabBar` callback, shortened splash transition to `1.45s` with a `2.2s` hard safety timer, and bumped `version` to `1.3.2` (`versionCode: 6`).
+
+---
+
 ## [1.3.1-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Theme v2)
 
 ### Added

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { AppState, Platform, Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
@@ -46,7 +46,7 @@ const TAB_SPECS: Record<string, TabVisualSpec> = {
   },
 };
 
-function FloatingMeowTabBar({
+const FloatingMeowTabBar = memo(function FloatingMeowTabBar({
   state,
   navigation,
   draftCount,
@@ -187,7 +187,7 @@ function FloatingMeowTabBar({
       </View>
     </View>
   );
-}
+});
 
 export default function TabLayout() {
   const { colors } = useAppTheme();
@@ -213,6 +213,17 @@ export default function TabLayout() {
     return () => subscription.remove();
   }, [syncDrafts]);
 
+  const renderTabBar = useCallback(
+    (props: BottomTabBarProps) => (
+      <FloatingMeowTabBar
+        {...props}
+        draftCount={draftCount}
+        onSyncDrafts={syncDrafts}
+      />
+    ),
+    [draftCount, syncDrafts]
+  );
+
   return (
     <Tabs
       screenOptions={{
@@ -220,13 +231,7 @@ export default function TabLayout() {
         animation: "shift",
         sceneStyle: { backgroundColor: colors.bg },
       }}
-      tabBar={(props) => (
-        <FloatingMeowTabBar
-          {...props}
-          draftCount={draftCount}
-          onSyncDrafts={syncDrafts}
-        />
-      )}
+      tabBar={renderTabBar}
     >
       <Tabs.Screen name="index" options={{ title: "Dashboard" }} />
       <Tabs.Screen name="history" options={{ title: "Riwayat" }} />

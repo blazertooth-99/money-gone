@@ -281,7 +281,6 @@ export function TransactionForm({
           <CatSticker
             name={type === "INCOME" ? "cat_starry_yellow" : "cat_peeking_grey"}
             size={40}
-            animate="bob"
           />
         </View>
         <Card className="mb-4 px-4 py-3.5 shadow-none">

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Check, MoreVertical } from "lucide-react-native";
@@ -42,7 +43,7 @@ export function getSourceBadgeMeta(
   }
 }
 
-export function TransactionCard({
+export const TransactionCard = memo(function TransactionCard({
   item,
   categoryName,
   categoryIcon,
@@ -203,4 +204,4 @@ export function TransactionCard({
       ) : null}
     </AnimatedPressable>
   );
-}
+});
