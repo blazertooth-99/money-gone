@@ -8,13 +8,13 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/blazertooth-99/money-gone?style=flat-square&color=2A7F62&label=Release)](https://github.com/blazertooth-99/money-gone/releases/latest)
 [![Retro APK](https://img.shields.io/badge/Retro%20APK-v1.3.0-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk)
-[![Meow APK](https://img.shields.io/badge/Meow%20APK-v1.3.2--meow-B84D42?style=flat-square&logo=android&logoColor=FFF8EE)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk)
+[![Meow APK](https://img.shields.io/badge/Meow%20APK-v1.3.3--meow-B84D42?style=flat-square&logo=android&logoColor=FFF8EE)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.3-meow/MoneyGone-Meow-v1.3.3-meow-android.apk)
 [![Meow Branch](https://img.shields.io/badge/Theme%20v2-theme%2Fmeow--cat--v2-F0C48B?style=flat-square&labelColor=3E3233)](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
 
-[Download Retro APK (v1.3.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) · [Download Meow APK (v1.3.2-meow)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) · [Explore Meow Theme Branch](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture)
+[Download Retro APK (v1.3.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) · [Download Meow APK (v1.3.3-meow)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.3-meow/MoneyGone-Meow-v1.3.3-meow-android.apk) · [Explore Meow Theme Branch](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture)
 
 </div>
 
@@ -34,11 +34,11 @@
 | Edition | Version / Tag | Branch | Target | Direct Download |
 | :--- | :--- | :--- | :--- | :--- |
 | **MoneyGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | [`main`](https://github.com/blazertooth-99/money-gone/tree/main) | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
-| **MonGone Meow (Theme v2 · Latest)** | [`v1.3.2-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.2-meow) | [`theme/meow-cat-v2`](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) | Android 7.0+ (API 24+) | [**Download `MoneyGone-Meow-v1.3.2-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) |
+| **MonGone Meow (Theme v2 · Latest)** | [`v1.3.3-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.3-meow) | [`theme/meow-cat-v2`](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) | Android 7.0+ (API 24+) | [**Download `MoneyGone-Meow-v1.3.3-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.3-meow/MoneyGone-Meow-v1.3.3-meow-android.apk) |
 | **Release Notes & History** | All | — | — | [View GitHub Releases](https://github.com/blazertooth-99/money-gone/releases) |
 
 ### Sideload Installation Steps
-1. Download your preferred edition APK (`MoneyGone-v1.3.0-android.apk` for Retro or `MoneyGone-Meow-v1.3.2-meow-android.apk` for Meow Edition) on your Android device — or install via ADB (`adb install -r <file>.apk`).
+1. Download your preferred edition APK (`MoneyGone-v1.3.0-android.apk` for Retro or `MoneyGone-Meow-v1.3.3-meow-android.apk` for Meow Edition) on your Android device — or install via ADB (`adb install -r <file>.apk`).
 2. If installing directly on-device, allow **Install unknown apps** for your browser/file manager when prompted.
 3. *(Optional)* To enable automatic bank/e-wallet draft capture, open **Settings → Notification Access** (`Pengaturan → Akses Notifikasi`) in-app and grant Notification Listener permission.
 
