@@ -7,12 +7,14 @@
 **Local-first Android personal finance tracker — zero backend, zero subscription, full data ownership.**
 
 [![Latest Release](https://img.shields.io/github/v/release/blazertooth-99/money-gone?style=flat-square&color=2A7F62&label=Release)](https://github.com/blazertooth-99/money-gone/releases/latest)
-[![Download APK](https://img.shields.io/badge/Download-Android%20APK-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk)
+[![Retro APK](https://img.shields.io/badge/Retro%20APK-v1.3.0-182230?style=flat-square&logo=android&logoColor=3DDC84)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk)
+[![Meow APK](https://img.shields.io/badge/Meow%20APK-v1.3.2--meow-B84D42?style=flat-square&logo=android&logoColor=FFF8EE)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk)
+[![Meow Branch](https://img.shields.io/badge/Theme%20v2-theme%2Fmeow--cat--v2-F0C48B?style=flat-square&labelColor=3E3233)](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
 
-[Download APK (v1.3.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture) · [Build from Source](#local-development--build-from-source)
+[Download Retro APK (v1.3.0)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) · [Download Meow APK (v1.3.2-meow)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) · [Explore Meow Theme Branch](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Architecture](#architecture)
 
 </div>
 
@@ -29,15 +31,31 @@
 
 ## Download & Install (Android)
 
-| Artifact | Version | Target | Download |
-| :--- | :--- | :--- | :--- |
-| **MoneyGone Release APK** | `v1.3.0` | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
-| **Release Notes & History** | All | — | [View GitHub Releases](https://github.com/blazertooth-99/money-gone/releases) |
+| Edition | Version / Tag | Branch | Target | Direct Download |
+| :--- | :--- | :--- | :--- | :--- |
+| **MoneyGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | [`main`](https://github.com/blazertooth-99/money-gone/tree/main) | Android 7.0+ (API 24+) | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
+| **MonGone Meow (Theme v2 · Latest)** | [`v1.3.2-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.2-meow) | [`theme/meow-cat-v2`](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) | Android 7.0+ (API 24+) | [**Download `MoneyGone-Meow-v1.3.2-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) |
+| **Release Notes & History** | All | — | — | [View GitHub Releases](https://github.com/blazertooth-99/money-gone/releases) |
 
 ### Sideload Installation Steps
-1. Download [`MoneyGone-v1.3.0-android.apk`](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) on your Android device (or install via ADB: `adb install -r MoneyGone-v1.3.0-android.apk`).
+1. Download your preferred edition APK (`MoneyGone-v1.3.0-android.apk` for Retro or `MoneyGone-Meow-v1.3.2-meow-android.apk` for Meow Edition) on your Android device — or install via ADB (`adb install -r <file>.apk`).
 2. If installing directly on-device, allow **Install unknown apps** for your browser/file manager when prompted.
-3. *(Optional)* To enable automatic bank/e-wallet draft capture, open **Pengaturan → Akses Notifikasi** in-app and grant Notification Listener permission.
+3. *(Optional)* To enable automatic bank/e-wallet draft capture, open **Settings → Notification Access** (`Pengaturan → Akses Notifikasi`) in-app and grant Notification Listener permission.
+
+---
+
+## Theme Editions: Retro (`main`) vs. Meow Edition (`theme/meow-cat-v2`)
+
+MoneyGone maintains **two visual editions** with **100% feature and SQLite database parity**:
+
+- **Retro Edition ([`main`](https://github.com/blazertooth-99/money-gone/tree/main))** — Minimalist *Retro Warm Paper* (Light) and *Retro Dark Navy* (Dark) aesthetic.
+- **Meow Edition — Theme v2 ([`theme/meow-cat-v2`](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2))** — Cozy hand-drawn cat ledger featuring:
+  - **Three curated palettes**: *Meow Warm* (warm cream & pastel), *Meow Pink* (botanical petal-pink & sage), and *Meow Cocoa* (espresso dark mode with warm-cream die-cut cat stickers), controlled via a 2-tier theme picker in Settings.
+  - **Custom hand-drawn cat branding**: Redesigned `MonGone` / `MoneyGone` cat wordmark, reactive crying/smiling balance cats, floating pill navigation, pastel vertical timeline, and peeking cat accents across screens.
+  - **Seamless upgrade**: Uses the same `com.mongone.app` package ID by default (preserving local SQLite data and Google OAuth), with an opt-in `APP_VARIANT=meow-standalone` build for side-by-side installation.
+
+> **Explore Theme v2 Source, Preview Gallery & Build Guide:**
+> Visit the [**`theme/meow-cat-v2` branch**](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) or switch locally with `git checkout theme/meow-cat-v2`.
 
 ---
 
