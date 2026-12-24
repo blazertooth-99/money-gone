@@ -1,7 +1,8 @@
 import type { CategoryTintKey } from "./catAssets";
 
 export type ThemePreference = "light" | "dark" | "system";
-export type ResolvedTheme = "light" | "dark";
+export type LightThemeVariant = "warm" | "pink";
+export type ResolvedTheme = "light" | "pink" | "dark";
 
 export interface ThemePalette {
   bg: string;
@@ -40,9 +41,30 @@ export const BRAND = {
   fullName: "MoneyGone",
   editionName: "MonGone Meow",
   splashBgLight: "#FFF8EE",
+  splashBgPink: "#FCEEED",
   splashBgDark: "#1B1615",
   splashBg: "#FFF8EE",
 } as const;
+
+export const LIGHT_THEME_OPTIONS: ReadonlyArray<{
+  id: LightThemeVariant;
+  name: string;
+  subtitle: string;
+  swatches: readonly [string, string, string];
+}> = [
+  {
+    id: "warm",
+    name: "Meow Warm",
+    subtitle: "Krem & pastel hangat",
+    swatches: ["#FFF8EE", "#FDEBD8", "#3E3233"],
+  },
+  {
+    id: "pink",
+    name: "Blushing Peonies",
+    subtitle: "Petal pink & sage lembut",
+    swatches: ["#FCEEED", "#F7C6C2", "#948D71"],
+  },
+];
 
 // Meow Light — Warm Cream & Soft Pastel Ledger (inspired by cozy hand-drawn cat bookkeeper)
 export const LIGHT_PALETTE: ThemePalette = {
@@ -122,8 +144,50 @@ export const DARK_PALETTE: ThemePalette = {
   },
 };
 
+// Meow Pink — Blushing Peonies (#fceeed, #f7c6c2, #f7a49e, #d9d7c2, #948d71)
+// WCAG AA contrast verified for tabular Rupiah values & calendar readability
+export const PINK_PALETTE: ThemePalette = {
+  bg: "#FCEEED",
+  surface: "#ECEAD9",
+  surfaceSecondary: "#D9D7C2",
+  card: "#FFF9F8",
+  border: "#EBD5D2",
+  borderStrong: "#D9D7C2",
+  text: "#3E3031",
+  muted: "#6E6650",
+  primary: "#463638",
+  primaryText: "#FCEEED",
+  accent: "#4E6B52",
+  accentText: "#FFF9F8",
+  income: "#4E6B52",
+  incomeSoft: "#E4E2D0",
+  expense: "#A8423D",
+  expenseSoft: "#FADBD8",
+  warning: "#9E7338",
+  warningSoft: "#F5EBD8",
+  badgeWarmBg: "#F7C6C2",
+  badgeWarmText: "#5B2A29",
+  badgeTealBg: "#D9D7C2",
+  badgeTealText: "#425238",
+  tabBarBg: "#FFF9F8",
+  tabBarBorder: "#EBD5D2",
+  tabActive: "#3E3031",
+  tabActivePill: "#F7C6C2",
+  tabInactive: "#948D71",
+  splashBg: "#FCEEED",
+  tints: {
+    peach: "#F7C6C2",
+    butter: "#EAE6D3",
+    mint: "#D9D7C2",
+    sky: "#EFE2E4",
+    blush: "#FBD8D5",
+  },
+};
+
 export const COLORS = LIGHT_PALETTE;
 
 export function getPalette(scheme: ResolvedTheme): ThemePalette {
-  return scheme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  if (scheme === "dark") return DARK_PALETTE;
+  if (scheme === "pink") return PINK_PALETTE;
+  return LIGHT_PALETTE;
 }

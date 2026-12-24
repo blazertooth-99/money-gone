@@ -3,6 +3,8 @@
 @import "panelui-native/theme.css";
 @source "../node_modules/panelui-native/src";
 
+@custom-variant pink (&:where(.pink, .pink *));
+
 @layer theme {
   :root {
     @variant light {
@@ -127,6 +129,95 @@
       --color-warning-subtle: #322b1e;
       --color-destructive-soft: #352721;
       --color-destructive-subtle: #352721;
+    }
+
+    @variant pink {
+      /* Meow Pink — Blushing Peonies (#fceeed, #f7c6c2, #f7a49e, #d9d7c2, #948d71) */
+      --color-background: #fceeed;
+      --color-foreground: #3e3031;
+
+      --color-card: #fff9f8;
+      --color-card-foreground: #3e3031;
+
+      --color-popover: #fff9f8;
+      --color-popover-foreground: #3e3031;
+
+      --color-overlay: #fffbfa;
+      --color-overlay-foreground: #3e3031;
+      --color-inset: #f4e1df;
+
+      --color-primary: #463638;
+      --color-primary-foreground: #fceeed;
+
+      --color-secondary: #ecead9;
+      --color-secondary-foreground: #3e3031;
+
+      --color-muted: #d9d7c2;
+      --color-muted-foreground: #6e6650;
+
+      --color-accent: #f7c6c2;
+      --color-accent-foreground: #3e3031;
+
+      --color-destructive: #a8423d;
+      --color-destructive-foreground: #8f3530;
+      --color-destructive-solid-foreground: #fff9f8;
+
+      --color-info: #5d6b4a;
+      --color-info-foreground: #4c583c;
+      --color-info-solid-foreground: #fff9f8;
+
+      --color-success: #4e6b52;
+      --color-success-foreground: #3f5843;
+      --color-success-solid-foreground: #fff9f8;
+
+      --color-warning: #9e7338;
+      --color-warning-foreground: #7a5726;
+      --color-warning-solid-foreground: #fff9f8;
+
+      --color-border: #ebd5d2;
+      --color-input: #d9d7c2;
+      --color-ring: #f7a49e;
+
+      --color-surface: #ecead9;
+      --color-surface-secondary: #d9d7c2;
+      --color-surface-tertiary: #f7c6c2;
+      --color-skeleton: rgba(62, 48, 49, 0.08);
+
+      --color-info-soft: #eae8d8;
+      --color-info-subtle: #eae8d8;
+      --color-success-soft: #e4e2d0;
+      --color-success-subtle: #d9d7c2;
+      --color-warning-soft: #f5ebd8;
+      --color-warning-subtle: #f5ebd8;
+      --color-destructive-soft: #fadbd8;
+      --color-destructive-subtle: #f7c6c2;
+
+      /* syntax colours (required for Uniwind theme parity with panelui-native) */
+      --color-code-keyword: #8f3530;
+      --color-code-string: #4e6b52;
+      --color-code-number: #5d6b4a;
+      --color-code-comment: #948d71;
+      --color-code-function: #7a3b42;
+      --color-code-property: #9e7338;
+      --color-code-punctuation: #6e6650;
+      --color-code-inserted: #4e6b52;
+      --color-code-deleted: #a8423d;
+
+      /* chart series */
+      --color-chart-1: #f7a49e;
+      --color-chart-2: #948d71;
+      --color-chart-3: #4e6b52;
+      --color-chart-4: #d9d7c2;
+      --color-chart-5: #463638;
+
+      /* Panel shape scale (identical to light/dark) */
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --radius-xl: 14px;
+      --radius-2xl: 16px;
+      --radius-3xl: 24px;
     }
   }
 }

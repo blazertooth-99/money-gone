@@ -264,43 +264,60 @@ export function TransactionForm({
         </AnimatedPressable>
       </View>
 
-      {/* Nominal Card */}
-      <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        Nominal (IDR)
-      </Text>
-      <Card className="mb-4 px-4 py-3.5 shadow-none">
-        <View className="flex-row items-center">
-          <Text
-            className="mr-1.5 text-2xl font-extrabold text-muted-foreground"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            Rp
-          </Text>
-          <TextInput
-            value={amountText}
-            onChangeText={(t) => {
-              setAmountText(t.replace(/[^\d]/g, ""));
-              clearErrorAndNotify();
-            }}
-            keyboardType="number-pad"
-            placeholder="0"
-            placeholderTextColor={colors.muted}
-            className="flex-1 text-2xl font-extrabold text-foreground"
-            style={{ fontVariant: ["tabular-nums"] }}
+      {/* Nominal Card with Peeking Cat perched on top-right edge */}
+      <View className="relative">
+        <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          Nominal (IDR)
+        </Text>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: -2,
+            right: 12,
+            zIndex: 10,
+          }}
+        >
+          <CatSticker
+            name={type === "INCOME" ? "cat_starry_yellow" : "cat_peeking_grey"}
+            size={40}
+            animate="bob"
           />
         </View>
-        {numericAmount > 0 ? (
-          <Text
-            className="mt-1 text-xs font-semibold"
-            style={{
-              color: type === "INCOME" ? colors.income : colors.expense,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
-            {formatIdr(numericAmount)}
-          </Text>
-        ) : null}
-      </Card>
+        <Card className="mb-4 px-4 py-3.5 shadow-none">
+          <View className="flex-row items-center">
+            <Text
+              className="mr-1.5 text-2xl font-extrabold text-muted-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              Rp
+            </Text>
+            <TextInput
+              value={amountText}
+              onChangeText={(t) => {
+                setAmountText(t.replace(/[^\d]/g, ""));
+                clearErrorAndNotify();
+              }}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor={colors.muted}
+              className="flex-1 text-2xl font-extrabold text-foreground"
+              style={{ fontVariant: ["tabular-nums"], paddingRight: 44 }}
+            />
+          </View>
+          {numericAmount > 0 ? (
+            <Text
+              className="mt-1 text-xs font-semibold"
+              style={{
+                color: type === "INCOME" ? colors.income : colors.expense,
+                fontVariant: ["tabular-nums"],
+              }}
+            >
+              {formatIdr(numericAmount)}
+            </Text>
+          ) : null}
+        </Card>
+      </View>
 
       {/* Merchant + Biaya Admin */}
       <View className="mb-4 flex-row gap-3">

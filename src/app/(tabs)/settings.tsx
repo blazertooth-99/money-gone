@@ -16,6 +16,7 @@ import {
   AlertCircle,
   BatteryCharging,
   Bell,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -57,7 +58,10 @@ import {
   exportPeriodToGoogleSheets,
   exportPeriodToXlsx,
 } from "@/services/exportEngine";
-import type { ThemePreference } from "@/constants/theme";
+import {
+  LIGHT_THEME_OPTIONS,
+  type ThemePreference,
+} from "@/constants/theme";
 import { CatSticker } from "@/components/CatSticker";
 import { MeowConfirmDialog } from "@/components/MeowConfirmDialog";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -81,7 +85,16 @@ const THEME_OPTIONS: ReadonlyArray<{
 ];
 
 export default function SettingsScreen() {
-  const { preference, resolvedTheme, colors, setPreference } = useAppTheme();
+  const {
+    preference,
+    lightVariant,
+    resolvedTheme,
+    activeThemeLabel,
+    isDark,
+    colors,
+    setPreference,
+    setLightVariant,
+  } = useAppTheme();
 
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [batteryUnrestricted, setBatteryUnrestricted] = useState(false);
@@ -388,9 +401,9 @@ export default function SettingsScreen() {
           </View>
         </AnimatedPressable>
 
-        {/* Tampilan & Tema (Light / Dark / System Switcher) */}
+        {/* Tampilan & Tema (2-Tier Comfy Switcher: Mode + Light Palettes) */}
         <Card className="mt-4 p-4 shadow-none">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center">
               <Palette size={18} color={colors.accent} />
               <Text className="ml-2 text-base font-bold text-foreground">
@@ -401,21 +414,39 @@ export default function SettingsScreen() {
               size="sm"
               variant="info"
               className="rounded-full px-2.5 py-0.5"
-              style={{ backgroundColor: colors.badgeTealBg }}
+              style={{
+                backgroundColor:
+                  resolvedTheme === "pink"
+                    ? "#F7C6C2"
+                    : colors.badgeTealBg,
+              }}
             >
               <Text
                 className="text-[11px] font-bold"
-                style={{ color: colors.badgeTealText }}
+                numberOfLines={1}
+                style={{
+                  color:
+                    resolvedTheme === "pink"
+                      ? "#3E3031"
+                      : colors.badgeTealText,
+                }}
               >
-                {resolvedTheme === "dark" ? "Meow Cocoa" : "Meow Warm"}
+                {activeThemeLabel}
               </Text>
             </Badge>
           </View>
           <Text className="mt-1 text-xs text-muted-foreground">
-            Pilih tema aplikasi. Preferensi tersimpan otomatis di perangkat.
+            Atur mode layar dan pilih palet terang favorit. Tersimpan otomatis.
           </Text>
 
-          <View className="mt-3 flex-row gap-2">
+          {/* Row 1: Mode Tampilan (Terang / Gelap / Sistem) */}
+          <View
+            className="mt-3.5 flex-row rounded-2xl border p-1"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            }}
+          >
             {THEME_OPTIONS.map((opt) => {
               const active = preference === opt.value;
               const IconComp =
@@ -427,16 +458,20 @@ export default function SettingsScreen() {
               return (
                 <AnimatedPressable
                   key={opt.value}
-                  pressScale={0.96}
+                  pressScale={0.97}
                   onPress={() => setPreference(opt.value)}
-                  className="flex-1 flex-row items-center justify-center rounded-xl border py-2.5"
-                  style={{
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
-                  }}
+                  className="flex-1 flex-row items-center justify-center rounded-xl py-2"
+                  style={
+                    active
+                      ? { backgroundColor: colors.primary }
+                      : undefined
+                  }
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Mode ${opt.label}`}
                 >
                   <IconComp
-                    size={15}
+                    size={14}
                     color={active ? colors.primaryText : colors.muted}
                   />
                   <Text
@@ -446,6 +481,133 @@ export default function SettingsScreen() {
                     }}
                   >
                     {opt.label}
+                  </Text>
+                </AnimatedPressable>
+              );
+            })}
+          </View>
+
+          {/* Row 2: Palet Mode Terang (2 Comfy Swatch Cards) */}
+          <View className="mt-3.5 flex-row items-center justify-between">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Palet Terang
+            </Text>
+            <Text className="text-[10px] text-muted-foreground">
+              {isDark ? "Ketuk untuk aktifkan" : "Dipakai di Terang & Sistem"}
+            </Text>
+          </View>
+
+          <View className="mt-2 flex-row gap-2.5">
+            {LIGHT_THEME_OPTIONS.map((opt) => {
+              const isSelectedVariant = lightVariant === opt.id;
+              const isActiveNow = !isDark && isSelectedVariant;
+              const activeBorderColor =
+                opt.id === "pink" ? "#F7A49E" : colors.primary;
+              const cardFill = isActiveNow
+                ? opt.id === "pink"
+                  ? "#FCEEED"
+                  : "#FFF8EE"
+                : colors.surface;
+
+              return (
+                <AnimatedPressable
+                  key={opt.id}
+                  pressScale={0.97}
+                  onPress={() => setLightVariant(opt.id)}
+                  className="flex-1 rounded-2xl p-3"
+                  style={{
+                    backgroundColor: cardFill,
+                    borderWidth: isActiveNow ? 1.5 : 1,
+                    borderColor: isActiveNow
+                      ? activeBorderColor
+                      : isSelectedVariant
+                        ? colors.borderStrong
+                        : colors.border,
+                    opacity: isDark ? (isSelectedVariant ? 0.9 : 0.72) : 1,
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelectedVariant }}
+                  accessibilityLabel={`Palet ${opt.name}`}
+                >
+                  <View className="flex-row items-center justify-between">
+                    {/* Overlapping 3-dot palette swatch */}
+                    <View className="flex-row items-center">
+                      {opt.swatches.map((hex, idx) => (
+                        <View
+                          key={`${opt.id}-${hex}`}
+                          className="rounded-full border"
+                          style={{
+                            width: 18,
+                            height: 18,
+                            backgroundColor: hex,
+                            borderColor: isActiveNow
+                              ? "#FFFFFF"
+                              : colors.card,
+                            marginLeft: idx === 0 ? 0 : -5,
+                            zIndex: 3 - idx,
+                          }}
+                        />
+                      ))}
+                    </View>
+
+                    {isSelectedVariant ? (
+                      <View
+                        className="items-center justify-center rounded-full"
+                        style={{
+                          width: 18,
+                          height: 18,
+                          backgroundColor: isActiveNow
+                            ? opt.id === "pink"
+                              ? "#F7A49E"
+                              : colors.primary
+                            : colors.borderStrong,
+                        }}
+                      >
+                        <Check
+                          size={10}
+                          strokeWidth={3}
+                          color={
+                            isActiveNow
+                              ? opt.id === "pink"
+                                ? "#3E3031"
+                                : colors.primaryText
+                              : colors.text
+                          }
+                        />
+                      </View>
+                    ) : (
+                      <View
+                        className="rounded-full border"
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderColor: colors.borderStrong,
+                        }}
+                      />
+                    )}
+                  </View>
+
+                  <Text
+                    className="mt-2.5 text-xs font-bold"
+                    numberOfLines={1}
+                    style={{
+                      color: isActiveNow ? "#3E3031" : colors.text,
+                    }}
+                  >
+                    {opt.name}
+                  </Text>
+                  <Text
+                    className="mt-0.5 text-[10px]"
+                    numberOfLines={1}
+                    style={{
+                      color: isActiveNow
+                        ? opt.id === "pink"
+                          ? "#6E6650"
+                          : "#7A6A69"
+                        : colors.muted,
+                    }}
+                  >
+                    {opt.subtitle}
                   </Text>
                 </AnimatedPressable>
               );

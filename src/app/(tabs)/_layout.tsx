@@ -52,7 +52,7 @@ function FloatingMeowTabBar({
   draftCount,
   onSyncDrafts,
 }: BottomTabBarProps & { draftCount: number; onSyncDrafts: () => void }) {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark, resolvedTheme } = useAppTheme();
   const insets = useSafeAreaInsets();
   const bottomMargin = Math.max(insets.bottom, Platform.OS === "ios" ? 14 : 10);
 
@@ -77,7 +77,11 @@ function FloatingMeowTabBar({
           borderColor: colors.tabBarBorder,
           paddingHorizontal: 6,
           paddingVertical: 6,
-          shadowColor: isDark ? "#000000" : "#6B523E",
+          shadowColor: isDark
+            ? "#000000"
+            : resolvedTheme === "pink"
+              ? "#948D71"
+              : "#6B523E",
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: isDark ? 0.28 : 0.08,
           shadowRadius: 12,

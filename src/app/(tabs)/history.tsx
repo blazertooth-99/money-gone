@@ -122,7 +122,7 @@ function sortTransactions(
 }
 
 export default function HistoryScreen() {
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
 
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
@@ -914,8 +914,23 @@ export default function HistoryScreen() {
               </View>
             </View>
 
-            {/* Interactive Calendar Grid (Hari) or Month Grid (Bulan) */}
-            <Card className="mt-3 p-3.5 shadow-none">
+            {/* Interactive Calendar Grid (Hari) or Month Grid (Bulan) with subtle bottom-right cat watermark */}
+            <Card className="relative mt-3 overflow-hidden p-3.5 shadow-none">
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  right: -10,
+                  bottom: -12,
+                  zIndex: 0,
+                  opacity: isDark ? 0.11 : 0.13,
+                  transform: [{ rotate: "-6deg" }],
+                }}
+              >
+                <CatSticker name="cat_wink_calico" size={126} />
+              </View>
+
+              <View style={{ zIndex: 1 }}>
               {calendarScope === "day" ? (
                 <View>
                   {/* Day Headers: Min - Sab */}
@@ -968,7 +983,7 @@ export default function HistoryScreen() {
                                   borderColor: isSelected
                                     ? colors.primary
                                     : dot
-                                      ? colors.border
+                                      ? colors.borderStrong
                                       : "transparent",
                                 }}
                               >
@@ -1075,6 +1090,7 @@ export default function HistoryScreen() {
                   })}
                 </View>
               )}
+              </View>
             </Card>
 
             {/* Bottom Detail Header + Sort By */}

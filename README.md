@@ -35,6 +35,8 @@
 
 - **Strict Feature Freeze**: Zero changes to SQLite/Drizzle schema, transaction integer math, Indonesian voice parser, high-res tiled OCR + non-receipt guard, Kotlin `NotificationListenerService`, Share Intent bypass, Google Drive Backup, or `.xlsx` / Google Sheets export.
 - **Cozy Pastel Light Mode (`Meow Warm`)**: Warm cream paper (`#FFF8EE`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach, Butter, Sage Mint, Sky Mist, Blush), vertical date timelines, reactive peeking cats perched on cards/modals, and a floating pill bottom navigation bar.
+- **2nd Light Theme — `Blushing Peonies` (Meow Pink)**: Romantic botanical petal-pink canvas (`#FCEEED`), soft peony highlights (`#F7C6C2`), coral peony accents (`#F7A49E`), muted sage cream surfaces (`#D9D7C2`), and olive stem organic accents (`#948D71`), paired with WCAG AA espresso-plum ink (`#3E3031`) so tabular Rupiah figures and calendars stay razor-sharp.
+- **Comfy 2-Tier Theme Picker (`Pengaturan`)**: Clean segmented mode control (`Terang` · `Gelap` · `Sistem`) stacked above two symmetric mini-swatch palette cards (`Meow Warm` & `Blushing Peonies`) with a dynamic active-theme badge and 1-tap switching.
 - **Harmonic Espresso Dark Mode (`Meow Cocoa`)**: Avoids harsh pure black or cold blue-navy in favor of warm **Deep Cocoa (`#1B1615`)** and **Roasted Mocha (`#251F1E`)** surfaces paired with custom **die-cut warm-cream (`#FFF6E9`) sticker variants** for every cat asset so dark-brown hand-drawn outlines, whiskers, `?` marks, and swirls remain razor-sharp.
 
 ---
@@ -57,7 +59,7 @@
 
 ### 3. Settings, Drafts Inbox, Backup, & Storage Hygiene
 - **Draf Notifikasi (`/drafts`, accessible from Pengaturan)**: Live pending draft count badge on the Settings tab, `Possible Internal Transfer` badge, one-tap `Konfirmasi` / `Abaikan` (`IGNORED` excluded from Dashboard/Export).
-- **Theme Switcher**: Persisted `Terang` (`Meow Warm`), `Gelap` (`Meow Cocoa`), or `Sistem` via `PanelUITheme.setTheme` + `expo-file-system`.
+- **Theme Switcher (2-Tier Comfy Picker)**: Persisted mode (`Terang`, `Gelap`, `Sistem`) + light palette selector (**`Meow Warm`** & **`Blushing Peonies`**) with mini color swatches, dynamic status badge, and backward-compatible migration in `mongone-theme.json`.
 - **Export & Manual Backup**: Monthly/yearly confirmed ledger export to local `.xlsx` (SheetJS) or **Google Sheets API v4**, plus manual Google Drive backup (`.db` + compressed receipts) with automatic silent OAuth token refresh on `401`.
 - **Receipt Storage Hygiene**: Compressed `1280px` JPEG `0.8` archive under `YYYY-MM/NOTA_YYYYMMDD_HHmmss.jpg` and **Purge Receipt Photos > 1 Year** (queries both SQLite `transaction_date < cutoff` and filesystem filenames without touching numeric ledger rows).
 
@@ -111,19 +113,30 @@ flowchart LR
 
 ### Color Tokens (WCAG AA Contrast Verified)
 
-| Semantic Token | Meow Light (`Meow Warm`) | Meow Dark (`Meow Cocoa`) | Role |
+| Semantic Token | Meow Light (`Meow Warm`) | Meow Pink (`Blushing Peonies`) | Meow Dark (`Meow Cocoa`) | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| `bg` / `--color-background` | `#FFF8EE` | `#FCEEED` *(Blush Petal)* | `#1B1615` | Main canvas |
+| `surface` / `--color-surface` | `#FAF5EB` | `#ECEAD9` | `#251F1E` | Secondary surface / segmented track |
+| `surfaceSecondary` | `#F3EAD9` | `#D9D7C2` *(Muted Sage Cream)* | `#302826` | Neutral chips, sage tint, soft borders |
+| `card` / `--color-card` | `#FFFFFF` | `#FFF9F8` | `#251F1E` | Elevated cards, modals, floating tab pill |
+| `border` / `borderStrong` | `#EDE3D5` / `#DFD1BD` | `#EBD5D2` / `#D9D7C2` | `#3C322F` / `#52443F` | Subtle hairline borders & timeline rail |
+| `text` / `--color-foreground` | `#3E3233` | `#3E3031` | `#F7EFE5` | Primary ink & tabular Rupiah amounts |
+| `muted` / `tabInactive` | `#7A6A69` / `#8F7E7B` | `#6E6650` / `#948D71` *(Olive Stem)* | `#B8A89A` / `#9B8A7E` | Secondary captions & organic inactive icons |
+| `primary` / `primaryText` | `#3E3233` / `#FFF8EE` | `#463638` / `#FCEEED` | `#F0C48B` / `#1B1615` | Selected date pill & high-contrast controls |
+| `tabActivePill` / `ring` | `#FDF3D0` / `#3D7A5A` | `#F7C6C2` *(Soft Peony)* / `#F7A49E` *(Coral Peony)* | `#352B25` / `#7CC49B` | Active tab highlight & pink-peach focus accents |
+| `income` / `incomeSoft` | `#3D7A5A` / `#E1F2E4` | `#4E6B52` / `#E4E2D0` | `#7CC49B` / `#1F2D26` | Positive amounts (`+Rp`) & botanical sage fill |
+| `expense` / `expenseSoft` | `#B84D42` / `#FDEBD8` | `#A8423D` / `#FADBD8` | `#E88274` / `#352721` | Negative amounts (`-Rp`) & soft rose-blush fill |
+| `warning` / `warningSoft` | `#C98A2C` / `#FDF3D0` | `#9E7338` / `#F5EBD8` | `#ECC06A` / `#322B1E` | Admin fees, drafts badge |
+| Category Tints (`peach` / `butter` / `mint` / `sky` / `blush`) | `#FDEBD8` · `#FDF3D0` · `#E1F2E4` · `#E2EFF8` · `#F3E7F2` | `#F7C6C2` · `#EAE6D3` · `#D9D7C2` · `#EFE2E4` · `#FBD8D5` | `#352721` · `#322B1E` · `#1F2D26` · `#1E2933` · `#312227` | Soft tinted transaction pill cards & category badges |
+
+#### Blushing Peonies Core Palette Breakdown (5 Primary HEX)
+| Swatch | HEX | Name | Primary Usage |
 | :--- | :--- | :--- | :--- |
-| `bg` / `--color-background` | `#FFF8EE` | `#1B1615` | Main canvas (Warm Cream / Deep Cocoa) |
-| `surface` / `--color-surface` | `#FAF5EB` | `#251F1E` | Secondary surface / segmented track |
-| `card` / `--color-card` | `#FFFFFF` | `#251F1E` | Elevated cards, modals, floating tab pill |
-| `border` / `--color-border` | `#EDE3D5` | `#3C322F` | Subtle hairline borders & timeline rail |
-| `text` / `--color-foreground` | `#3E3233` | `#F7EFE5` | Primary ink (Espresso / Warm Cream) |
-| `muted` / `--color-muted-foreground` | `#7A6A69` | `#B8A89A` | Secondary captions & timestamps |
-| `primary` / `--color-primary` | `#3E3233` | `#F0C48B` | Active filter pills & primary highlights |
-| `income` / `incomeSoft` | `#3D7A5A` / `#E1F2E4` | `#7CC49B` / `#1F2D26` | Positive amounts (`+Rp`) & Sage Mint tint |
-| `expense` / `expenseSoft` | `#B84D42` / `#FDEBD8` | `#E88274` / `#352721` | Negative amounts (`-Rp`) & Soft Peach tint |
-| `warning` / `warningSoft` | `#C98A2C` / `#FDF3D0` | `#ECC06A` / `#322B1E` | Admin fees, drafts badge, Butter Cream tint |
-| Category Tints (`peach` / `butter` / `mint` / `sky` / `blush`) | `#FDEBD8` · `#FDF3D0` · `#E1F2E4` · `#E2EFF8` · `#F3E7F2` | `#352721` · `#322B1E` · `#1F2D26` · `#1E2933` · `#312227` | Soft tinted transaction pill cards & category badges |
+| Blush Petal | `#fceeed` | Blush Petal | Screen canvas, splash background, selected pill text |
+| Soft Peony | `#f7c6c2` | Soft Peony | Active bottom-tab pill, category tint (`peach`), active theme badge |
+| Coral Peony | `#f7a49e` | Coral Peony | Active light-palette ring, focus ring, pink-peach chart & UI accents |
+| Muted Sage Cream | `#d9d7c2` | Muted Sage Cream | Secondary surfaces, neutral chips, strong borders, `mint` category cards |
+| Olive Stem | `#948d71` | Olive Stem | Inactive tab icons, botanical divider/shadow tint, secondary organic accents |
 
 ### Sprite Slicing & Dark-Mode Die-Cut Strategy
 - The source 49-cat hand-drawn sprite sheet was sliced via **8-connected alpha component detection + proximity clustering** (keeping whiskers, `?` marks, and swirls attached to each parent head without clipping or neighbor bleed) into **26 unique semantic expressions** normalized to `256×256` transparent PNGs.
@@ -137,6 +150,9 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Floating Bottom Nav** (`Dashboard` / `Riwayat` / `Catat` / `Grafik` / `Atur`) | `cat_calm_white`→`cat_wink_calico`, `cat_peeking_grey`→`cat_cheerful_calico`, `cat_wink_white`→`cat_sparkle_white`, `cat_thinking_orange`→`cat_starry_yellow`, `cat_sleepy_orange`→`cat_blush_yellow` | Expression swaps & soft pastel pill highlights on active tab |
 | **Dashboard Monthly Balance** (Peeking Mascot) | `cat_starry_yellow` (> 0) · `cat_calm_white` (= 0) · `cat_worried_flat` (< 0) | Reactive mood perched on top edge of balance card |
+| **Riwayat Calendar Background** | `cat_wink_calico` (bottom-right, `0.13` Light / `0.11` Dark opacity) | Clipped behind grid; opaque cell backing preserves date numerals, dots, & selected ring |
+| **Catat `NOMINAL (IDR)` Peeking Cat** | `cat_peeking_grey` (Expense) · `cat_starry_yellow` (Income) | Non-blocking peeking mascot on top-right lip below `Pemasukan` |
+| **Grafik `ARUS KAS` Peeking Cat** | `cat_starry_yellow` (> 0) · `cat_calm_white` (= 0) · `cat_worried_flat` (< 0) | Reactive cashflow mood perched on top-right edge below `Per Tahun` |
 | **DatePicker & Month/Year Modals** | `cat_wink_white` / `cat_question_grey` | Corner peeking sticker clear of `< >` and calendar taps |
 | **Catat Form Type Switch** | `cat_sad_cream` (Pengeluaran) · `cat_love_yellow` (Pemasukan) | Instant visual polarity cue |
 | **OCR Loading / Rejected / Ambiguous** | `cat_question_grey` (wobble) · `cat_sideeye_grey` · `cat_nervous_calico` | Reduced-motion aware feedback |
@@ -239,7 +255,9 @@ cd android && ./gradlew assembleRelease
 ---
 
 ## QA & Device Verification Checklist
-- [ ] Switch `Terang` / `Gelap` / `Sistem` in **Pengaturan** and verify die-cut cat outlines remain sharp on `#1B1615` Deep Cocoa.
+- [ ] Switch `Terang` (`Meow Warm` & `Blushing Peonies`) / `Gelap` (`Meow Cocoa`) / `Sistem` in **Pengaturan** and verify 2-tier swatch cards, dynamic badge, and die-cut cat outlines on `#1B1615`.
+- [ ] Verify **Riwayat Calendar** bottom-right cat watermark keeps all dates (`1–31`), transaction dot cells, and selected date crisp across all 3 themes.
+- [ ] Verify peeking cats on **Catat `NOMINAL (IDR)`** and **Grafik `ARUS KAS`** do not overlap buttons, clip ears, or block taps on `360dp` screens.
 - [ ] Verify floating pill bottom navigation on narrow `360dp` Android screens (zero label wrapping or clipped badges).
 - [ ] Test **Dashboard** peeking cat mood across positive, zero, and negative monthly balances + Yearly Balance card tap → Grafik.
 - [ ] Test **Riwayat** vertical timeline, Month & Year picker, Calendar `Hari`/`Bulan`, tap-to-edit, Single Delete dialog (`cat_shocked_white`), and Multi-Select Batch Delete dialog (`cat_dead_orange`).

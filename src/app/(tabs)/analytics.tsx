@@ -22,7 +22,7 @@ import {
   type TransactionRow,
   type YearlySummary,
 } from "@/db";
-import { getCategoryCatMeta } from "@/constants/catAssets";
+import { getBalanceMoodCat, getCategoryCatMeta } from "@/constants/catAssets";
 import { CatSticker } from "@/components/CatSticker";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -315,10 +315,28 @@ export default function AnalyticsScreen() {
           </Tabs>
         </View>
 
-        {/* Summary Balance & Cashflow Ratio Card */}
-        <Animated.View entering={FadeInDown.duration(180)}>
-          <Card className="mt-4 p-4 shadow-none">
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+        {/* Summary Balance & Cashflow Ratio Card with reactive peeking cat */}
+        <Animated.View
+          entering={FadeInDown.duration(180)}
+          className="relative mt-6"
+        >
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: -22,
+              right: 14,
+              zIndex: 10,
+            }}
+          >
+            <CatSticker
+              name={getBalanceMoodCat(activeSummary.netBalance)}
+              size={46}
+              animate="bob"
+            />
+          </View>
+          <Card className="p-4 shadow-none">
+            <Text className="pr-12 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
               {scope === "monthly"
                 ? `Arus Kas · ${formatMonthLabel(yearMonth)}`
                 : `Arus Kas · Tahun ${activeYear}`}
