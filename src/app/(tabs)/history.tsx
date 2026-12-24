@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   BackHandler,
-  Image as RNImage,
   Modal,
   Pressable,
   ScrollView,
@@ -36,6 +35,8 @@ import {
   type TransactionRow,
 } from "@/db";
 import { deleteReceiptFiles } from "@/services/receiptStorage";
+import { CatSticker } from "@/components/CatSticker";
+import { MeowConfirmDialog } from "@/components/MeowConfirmDialog";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { TransactionCard } from "@/components/TransactionCard";
 import { TransactionEditModal } from "@/components/TransactionEditModal";
@@ -52,8 +53,6 @@ import {
   getTodayIsoDate,
   shiftYearMonth,
 } from "@/utils/format";
-
-const ICON_M = require("../../../assets/icon-m.png");
 
 type ViewMode = "list" | "calendar";
 type FilterKind = "all" | "EXPENSE" | "INCOME" | "category";
@@ -151,6 +150,9 @@ export default function HistoryScreen() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
+  const [pendingSingleDelete, setPendingSingleDelete] =
+    useState<TransactionRow | null>(null);
+  const [confirmBatchDeleteOpen, setConfirmBatchDeleteOpen] = useState(false);
 
   const activeYear = yearMonth.slice(0, 4);
 
@@ -366,49 +368,35 @@ export default function HistoryScreen() {
   };
 
   const confirmDeleteSingle = (tx: TransactionRow) => {
-    const sign = tx.type === "INCOME" ? "+" : "-";
-    Alert.alert(
-      "Hapus Transaksi",
-      `Hapus "${tx.title}" (${sign}${formatIdr(tx.amount)})?`,
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: "Hapus",
-          style: "destructive",
-          onPress: async () => {
-            const { orphanReceiptUris } = deleteTransactionsBatch([tx.id]);
-            if (orphanReceiptUris.length > 0) {
-              await deleteReceiptFiles(orphanReceiptUris);
-            }
-            loadHistory();
-          },
-        },
-      ]
-    );
+    setPendingSingleDelete(tx);
+  };
+
+  const executeSingleDelete = async () => {
+    if (!pendingSingleDelete) return;
+    const tx = pendingSingleDelete;
+    setPendingSingleDelete(null);
+    const { orphanReceiptUris } = deleteTransactionsBatch([tx.id]);
+    if (orphanReceiptUris.length > 0) {
+      await deleteReceiptFiles(orphanReceiptUris);
+    }
+    loadHistory();
   };
 
   const handleConfirmBatchDelete = () => {
     if (selectedSummary.count === 0) return;
+    setConfirmBatchDeleteOpen(true);
+  };
+
+  const executeBatchDelete = async () => {
     const idsToDelete = Array.from(selectedIds);
-    Alert.alert(
-      "Hapus Transaksi Terpilih",
-      `Hapus ${selectedSummary.count} transaksi (Total ${formatIdr(selectedSummary.totalAmount)})? Tindakan ini tidak dapat dibatalkan.`,
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: `Hapus (${selectedSummary.count})`,
-          style: "destructive",
-          onPress: async () => {
-            const { orphanReceiptUris } = deleteTransactionsBatch(idsToDelete);
-            if (orphanReceiptUris.length > 0) {
-              await deleteReceiptFiles(orphanReceiptUris);
-            }
-            exitSelectionMode();
-            loadHistory();
-          },
-        },
-      ]
-    );
+    setConfirmBatchDeleteOpen(false);
+    if (idsToDelete.length === 0) return;
+    const { orphanReceiptUris } = deleteTransactionsBatch(idsToDelete);
+    if (orphanReceiptUris.length > 0) {
+      await deleteReceiptFiles(orphanReceiptUris);
+    }
+    exitSelectionMode();
+    loadHistory();
   };
 
   const handleItemPress = (tx: TransactionRow) => {
@@ -461,14 +449,14 @@ export default function HistoryScreen() {
       <View className="px-5 pt-3">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <RNImage
-              source={ICON_M}
-              style={{ width: 26, height: 26, marginRight: 8 }}
-              resizeMode="contain"
-              accessibilityLabel="MonGone"
+            <CatSticker
+              name={selectionMode ? "cat_angry_orange" : "cat_cheerful_calico"}
+              size={30}
+              style={{ marginRight: 8 }}
+              accessibilityLabel="Riwayat"
             />
             <Text className="text-xl font-extrabold tracking-tight text-foreground">
-              Riwayat
+              {selectionMode ? "Pilih Catatan" : "Riwayat"}
             </Text>
           </View>
 
@@ -783,36 +771,63 @@ export default function HistoryScreen() {
               estimatedItemSize={74}
               contentContainerStyle={{ paddingBottom: 28, paddingTop: 4 }}
               ListEmptyComponent={
-                <View className="mt-10 items-center rounded-2xl border border-dashed border-border bg-card/60 py-12 px-6">
-                  <Text className="text-center text-sm text-muted-foreground">
-                    Tidak ada transaksi ditemukan pada periode ini.
+                <View className="mt-10 items-center rounded-[24px] border border-dashed border-border bg-card/70 py-10 px-6">
+                  <CatSticker
+                    name={query.trim() ? "cat_question_grey" : "cat_sleepy_orange"}
+                    size={62}
+                  />
+                  <Text className="mt-2.5 text-center text-sm font-bold text-foreground">
+                    {query.trim()
+                      ? "Catatan tidak ditemukan"
+                      : "Belum ada riwayat di periode ini"}
+                  </Text>
+                  <Text className="mt-1 text-center text-xs text-muted-foreground">
+                    {query.trim()
+                      ? "Coba kata kunci atau filter kategori lain."
+                      : "Transaksi terkonfirmasi akan tampil rapi di timeline ini."}
                   </Text>
                 </View>
               }
               renderItem={({ item }) => {
                 if (item.kind === "header") {
                   return (
-                    <Text className="mt-3 mb-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {item.label}
-                    </Text>
+                    <View className="mt-3 mb-2 flex-row items-center">
+                      <View
+                        className="mr-2.5 h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: colors.warning }}
+                      />
+                      <Text className="text-[11px] font-extrabold uppercase tracking-widest text-muted-foreground">
+                        {item.label}
+                      </Text>
+                    </View>
                   );
                 }
                 const cat = item.tx.categoryId
                   ? categoryMap[item.tx.categoryId]
                   : undefined;
                 return (
-                  <TransactionCard
-                    item={item.tx}
-                    categoryName={cat?.name ?? "Lainnya"}
-                    categoryIcon={cat?.icon}
-                    compactTime
-                    selectionMode={selectionMode}
-                    selected={selectedIds.has(item.tx.id)}
-                    onPress={handleItemPress}
-                    onPressMenu={handleItemMenu}
-                    onPressReceipt={(uri) => setPreviewUri(uri)}
-                    onLongPress={handleLongPress}
-                  />
+                  <View className="flex-row">
+                    <View className="mr-2.5 w-2.5 items-center">
+                      <View
+                        className="w-[1.5px] flex-1"
+                        style={{ backgroundColor: colors.border }}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <TransactionCard
+                        item={item.tx}
+                        categoryName={cat?.name ?? "Lainnya"}
+                        categoryIcon={cat?.icon}
+                        compactTime
+                        selectionMode={selectionMode}
+                        selected={selectedIds.has(item.tx.id)}
+                        onPress={handleItemPress}
+                        onPressMenu={handleItemMenu}
+                        onPressReceipt={(uri) => setPreviewUri(uri)}
+                        onLongPress={handleLongPress}
+                      />
+                    </View>
+                  </View>
                 );
               }}
             />
@@ -1126,10 +1141,13 @@ export default function HistoryScreen() {
 
             {/* Detail Transaction Cards */}
             {calendarDetailItems.length === 0 ? (
-              <View className="items-center rounded-2xl border border-dashed border-border bg-card/60 py-10 px-6">
-                <Text className="text-center text-sm text-muted-foreground">
-                  Tidak ada transaksi pada{" "}
-                  {calendarScope === "day" ? "tanggal" : "bulan"} ini.
+              <View className="items-center rounded-[24px] border border-dashed border-border bg-card/70 py-9 px-6">
+                <CatSticker name="cat_calm_white" size={54} />
+                <Text className="mt-2 text-center text-sm font-bold text-foreground">
+                  Kosong di {calendarScope === "day" ? "tanggal" : "bulan"} ini
+                </Text>
+                <Text className="mt-0.5 text-center text-xs text-muted-foreground">
+                  Pilih tanggal bertanda titik warna untuk melihat catatan.
                 </Text>
               </View>
             ) : (
@@ -1235,6 +1253,32 @@ export default function HistoryScreen() {
             setSelectedDate(`${nextYm}-01`);
           }
         }}
+      />
+
+      {/* Single Delete Dialog — Shocked Cat */}
+      <MeowConfirmDialog
+        visible={pendingSingleDelete !== null}
+        cat="cat_shocked_white"
+        title="Hapus Transaksi?"
+        message={
+          pendingSingleDelete
+            ? `Hapus "${pendingSingleDelete.title}" (${pendingSingleDelete.type === "INCOME" ? "+" : "-"}${formatIdr(pendingSingleDelete.amount)})?`
+            : ""
+        }
+        confirmLabel="Ya, Hapus"
+        onCancel={() => setPendingSingleDelete(null)}
+        onConfirm={executeSingleDelete}
+      />
+
+      {/* Batch Delete Dialog — Dramatic X-X Cat */}
+      <MeowConfirmDialog
+        visible={confirmBatchDeleteOpen}
+        cat="cat_dead_orange"
+        title={`Hapus ${selectedSummary.count} Transaksi?`}
+        message={`Total ${formatIdr(selectedSummary.totalAmount)} akan dihapus permanen beserta foto nota yang tidak dipakai lagi.`}
+        confirmLabel={`Hapus (${selectedSummary.count})`}
+        onCancel={() => setConfirmBatchDeleteOpen(false)}
+        onConfirm={executeBatchDelete}
       />
 
       {/* Detail & Edit Transaction Modal */}

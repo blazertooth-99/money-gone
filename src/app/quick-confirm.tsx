@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
@@ -12,13 +12,12 @@ import {
 } from "@/db";
 import { parseReceiptText } from "@/parsers";
 import { scanReceiptFromImage } from "@/services/ocrService";
+import { CatSticker } from "@/components/CatSticker";
 import {
   TransactionForm,
   type TransactionFormValues,
 } from "@/components/TransactionForm";
 import { useAppTheme } from "@/theme/ThemeProvider";
-
-const ICON_M = require("../../assets/icon-m.png");
 
 export default function QuickConfirmScreen() {
   const { colors } = useAppTheme();
@@ -139,10 +138,10 @@ export default function QuickConfirmScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <View className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
         <View className="flex-row items-center">
-          <Image
-            source={ICON_M}
-            style={{ width: 24, height: 24, marginRight: 8 }}
-            resizeMode="contain"
+          <CatSticker
+            name="cat_sparkle_white"
+            size={28}
+            style={{ marginRight: 8 }}
           />
           <Text className="text-lg font-extrabold text-foreground">
             Quick Confirmation

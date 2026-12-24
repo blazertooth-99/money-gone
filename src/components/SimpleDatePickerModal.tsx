@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react-native";
 import { AnimatedPressable, Button } from "panelui-native";
+import { CatSticker } from "@/components/CatSticker";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { DAY_SHORT_ID, MONTH_NAMES_ID, MONTH_SHORT_ID } from "@/utils/format";
 
@@ -159,8 +160,25 @@ export function SimpleDatePickerModal({
         >
           <Animated.View
             entering={ZoomIn.duration(160)}
-            className="rounded-3xl border border-border bg-card p-5"
+            style={{ paddingTop: 26 }}
           >
+            {/* Peeking cat corner mascot safely clear of interactive controls */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 26,
+                zIndex: 10,
+              }}
+            >
+              <CatSticker
+                name={mode === "calendar" ? "cat_wink_white" : "cat_question_grey"}
+                size={46}
+              />
+            </View>
+
+            <View className="rounded-3xl border border-border bg-card p-5">
             {/* Header */}
             <View className="flex-row items-center justify-between">
               <Text className="text-base font-extrabold tracking-tight text-foreground">
@@ -445,6 +463,7 @@ export function SimpleDatePickerModal({
                   Pilih Tanggal
                 </Text>
               </Button>
+            </View>
             </View>
           </Animated.View>
         </Pressable>

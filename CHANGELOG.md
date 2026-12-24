@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to **MoneyGone (MonGone)** are documented in this file.
+
+---
+
+## [2.0.0-meow] — 2026-12-24 (`theme/meow-cat-v2` branch)
+
+### Added
+- **Meow / Cat Theme v2 Reskin**:
+  - **Meow Warm (Light Mode)**: Warm cream canvas (`#FFF8EE`), ivory cards (`#FFFFFF`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach `#FDEBD8`, Butter `#FDF3D0`, Sage Mint `#E1F2E4`, Sky Mist `#E2EFF8`, Blush `#F3E7F2`), and subtle SVG paw-print watermark (`PawWatermark`).
+  - **Meow Cocoa (Dark Mode)**: Warm Deep Cocoa (`#1B1615`) and Roasted Mocha (`#251F1E`) surfaces with low-opacity warm tints and WCAG AA coral/mint/butter accents — zero cold blue-navy or harsh black.
+- **Sliced 26-Cat Asset Pipeline (`assets/cats/light` & `assets/cats/dark`)**:
+  - Connected-component + proximity clustering sprite slicing from the hand-drawn cat pack (preserving whiskers, `?` marks, and swirls with zero neighbor bleed).
+  - Pre-baked anti-aliased warm-cream (`#FFF6E9`) **die-cut sticker variants** for Dark Mode, automatically rendered via centralized `CatAssets` registry (`src/constants/catAssets.ts`) and `CatSticker` component.
+- **Cozy UX & Mascot Placements**:
+  - **Floating Pill Bottom Navigation** with expressive cat stickers that swap expression on active tab and keep `360dp` legibility.
+  - **Reactive Peeking Balance Mascot** on Dashboard (starry-eyed surplus, calm zero, worried flat deficit).
+  - **Vertical Date Timeline** in Riwayat List View with dot markers and category-tinted pastel transaction pills.
+  - **`MeowConfirmDialog`**: Custom confirmation modal with peeking `cat_shocked_white` for single delete / receipt purge and dramatic `cat_dead_orange` (`X X`) for batch delete.
+  - Peeking cat accents on `SimpleDatePickerModal`, `MonthYearPickerModal`, Catat Expense/Income toggle, reduced-motion-aware OCR loading wobble, empty states, and reactive Auto-Capture permission status.
+- **Separate Meow Build Configuration**:
+  - Variant-aware `app.config.js` supporting default OAuth-compatible `com.mongone.app` (`APP_VARIANT=meow`) and opt-in side-by-side `com.mongone.app.meow` (`APP_VARIANT=meow-standalone`).
+  - Custom Meow launcher icons (`assets/meow-app-icon.png` & `assets/meow-adaptive-icon.png`) and Meow-specific CI artifact naming (`MoneyGone-Meow-<tag>-android.apk`).
+- **Documentation**: Senior-level `README.md` tailored for Theme v2 Meow Edition and full `CHANGELOG.md`.
+
+### Preserved (Strict Feature Freeze)
+- All SQLite/Drizzle schemas & queries, integer Rupiah math, Voice STT, high-res tiled OCR + non-receipt validation, Kotlin `NotificationListenerService`, Share Intent bypass, Edit/Batch Delete, Grafik & Rekap, Purge Receipts > 1 Year, `.xlsx` / Google Sheets export, and Google Drive backup remain 100% intact.
+
+---
+
+## [1.3.0] — 2026-12-24 (`main`)
+
+### Added
+- `SimpleDatePickerModal` calendar & time picker for Catat and Edit Transaction forms.
+- Year stepper & tappable `MonthYearPickerModal` in Riwayat (List & Calendar views) and Dashboard.
+- Yearly Balance (`Saldo Bersih Tahun`) summary card on Dashboard.
+- New **Grafik & Rekap** tab (`analytics.tsx`) with interactive monthly/yearly SVG bar chart, category recap, and monthly breakdown; moved **Draf Notifikasi** into Pengaturan.
+- GitHub Actions Android Gradle release workflow (`.github/workflows/release-android.yml`).
+
+### Fixed
+- **OCR Non-Receipt Rejection**: Added `validateReceiptText()` and phone-number/timestamp stripping so WhatsApp chat screenshots and non-financial images are rejected before saving or prefilling.
+- **Auto-Clearing Form & OCR Errors**: Validation errors and transient OCR notices automatically clear on edits, mode switches, candidate selection, or timeout.
+- **Purge Receipt Photos > 1 Year**: Now queries SQLite by `transaction_date < cutoff` in addition to filename dates, and archives OCR receipts under their parsed date folder.
+- Consistent compact `M` icon header across all tabs.
+
+---
+
+## [1.2.0] — 2026-12-23 (`main`)
+
+### Added
+- Long-receipt high-res OCR with automatic overlapping vertical tiling (`ocrService.ts`), bottom-up total prioritization, OCR digit-confusion recovery, and tappable candidate nominal pills.
+- Single & multi-select batch delete in Riwayat with atomic SQLite transactions and orphan receipt file cleanup.
+- Tap-to-edit `TransactionEditModal` with unsaved-changes guard.
+- Live OS check for Android `PowerManager.isIgnoringBatteryOptimizations()` alongside Notification Access in Pengaturan.
+
+---
+
+## [1.1.0] — 2026-12-22 (`main`)
+
+### Added & Fixed
+- Migrated UI styling to PanelUI Native + Uniwind (Tailwind CSS v4) + Reanimated 4 with Retro Warm Light & Retro Dark Navy palettes, dual Riwayat views, and 3D lettering splash animation.
+- Resolved Android Uniwind `SafeAreaView` blank screen issue and Metro release bundle resolution (`expo-clipboard`).
+
+---
+
+## [1.0.0] — 2026-12-21 (`main`)
+
+### Added
+- Initial local-first Android release: SQLite + Drizzle ORM, Manual / Voice / OCR / Share Intent / 5-app Kotlin `NotificationListenerService` capture, Drafts inbox, Google Drive Backup, and `.xlsx` / Google Sheets export.

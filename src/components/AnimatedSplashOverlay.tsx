@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import Animated, {
   Easing,
@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BRAND } from "@/constants/theme";
+import { CatSticker } from "@/components/CatSticker";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 const MONGONE_LETTERING = require("../../assets/mongone-lettering.png");
@@ -27,6 +28,8 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
   const nativeHiddenRef = useRef(false);
 
   const overlayOpacity = useSharedValue(1);
+  const catOpacity = useSharedValue(0);
+  const catTranslateY = useSharedValue(10);
   const shortOpacity = useSharedValue(0);
   const shortScale = useSharedValue(0.9);
   const fullOpacity = useSharedValue(0);
@@ -48,6 +51,8 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
 
   useEffect(() => {
     if (reducedMotion) {
+      catOpacity.value = 1;
+      catTranslateY.value = 0;
       shortOpacity.value = 0;
       fullOpacity.value = withTiming(1, { duration: 150 });
       fullScaleX.value = 1;
@@ -62,7 +67,15 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
       return;
     }
 
-    // Phase 1 (0-400ms): Fade + scale in "MonGone" lettering
+    // Phase 1 (0-400ms): Peeking mascot + "MonGone" lettering fade/scale in
+    catOpacity.value = withTiming(1, {
+      duration: 360,
+      easing: Easing.out(Easing.cubic),
+    });
+    catTranslateY.value = withTiming(0, {
+      duration: 400,
+      easing: Easing.out(Easing.cubic),
+    });
     shortOpacity.value = withTiming(1, {
       duration: 380,
       easing: Easing.out(Easing.cubic),
@@ -72,7 +85,7 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
       easing: Easing.out(Easing.cubic),
     });
 
-    // Phase 2 (450-1000ms): Smooth morph/crossfade + horizontal extend "MonGone" -> "MoneyGone"
+    // Phase 2 (450-1000ms): Smooth morph/crossfade + extend "MonGone" -> "MoneyGone"
     shortOpacity.value = withDelay(
       460,
       withTiming(0, {
@@ -138,6 +151,11 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
     opacity: overlayOpacity.value,
   }));
 
+  const catStyle = useAnimatedStyle(() => ({
+    opacity: catOpacity.value,
+    transform: [{ translateY: catTranslateY.value }],
+  }));
+
   const shortStyle = useAnimatedStyle(() => ({
     opacity: shortOpacity.value,
     transform: [{ scale: shortScale.value }],
@@ -161,8 +179,12 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
         { backgroundColor: colors.splashBg },
         containerStyle,
       ]}
-      accessibilityLabel={BRAND.fullName}
+      accessibilityLabel={BRAND.editionName}
     >
+      <Animated.View style={[styles.catBadge, catStyle]}>
+        <CatSticker name="cat_wink_calico" size={82} />
+      </Animated.View>
+
       <View style={styles.logoStage}>
         <Animated.View style={[styles.logoLayer, shortStyle]}>
           <Image
@@ -188,6 +210,9 @@ export function AnimatedSplashOverlay({ onFinish }: AnimatedSplashOverlayProps) 
           accentStyle,
         ]}
       />
+      <Text style={[styles.editionLabel, { color: colors.muted }]}>
+        Meow Edition
+      </Text>
     </Animated.View>
   );
 }
@@ -199,9 +224,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     zIndex: 999,
   },
+  catBadge: {
+    marginBottom: -10,
+  },
   logoStage: {
     width: 300,
-    height: 150,
+    height: 132,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -211,17 +239,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   letteringShort: {
-    width: 248,
-    height: 136,
+    width: 240,
+    height: 124,
   },
   letteringFull: {
-    width: 296,
-    height: 148,
+    width: 288,
+    height: 136,
   },
   accentBar: {
-    marginTop: 6,
+    marginTop: 4,
     height: 3,
-    width: 72,
+    width: 68,
     borderRadius: 999,
+  },
+  editionLabel: {
+    marginTop: 10,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
   },
 });

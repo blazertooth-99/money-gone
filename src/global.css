@@ -6,127 +6,127 @@
 @layer theme {
   :root {
     @variant light {
-      /* Retro Warm Paper — MonGone Light Palette */
-      --color-background: #f7f3e9;
-      --color-foreground: #182230;
+      /* Meow Light — Warm Cream & Soft Pastel Ledger */
+      --color-background: #fff8ee;
+      --color-foreground: #3e3233;
 
-      --color-card: #fcf9f2;
-      --color-card-foreground: #182230;
+      --color-card: #ffffff;
+      --color-card-foreground: #3e3233;
 
-      --color-popover: #fcf9f2;
-      --color-popover-foreground: #182230;
+      --color-popover: #ffffff;
+      --color-popover-foreground: #3e3233;
 
-      --color-overlay: #fffdf8;
-      --color-overlay-foreground: #182230;
-      --color-inset: #f0e8d9;
+      --color-overlay: #fffdf9;
+      --color-overlay-foreground: #3e3233;
+      --color-inset: #f5ecde;
 
-      --color-primary: #182230;
-      --color-primary-foreground: #fcf9f2;
+      --color-primary: #3e3233;
+      --color-primary-foreground: #fff8ee;
 
-      --color-secondary: #f3ece0;
-      --color-secondary-foreground: #182230;
+      --color-secondary: #faf5eb;
+      --color-secondary-foreground: #3e3233;
 
-      --color-muted: #efe7d8;
-      --color-muted-foreground: #6e6a61;
+      --color-muted: #f3ead9;
+      --color-muted-foreground: #7a6a69;
 
-      --color-accent: #e9e0ce;
-      --color-accent-foreground: #182230;
+      --color-accent: #fdf3d0;
+      --color-accent-foreground: #3e3233;
 
-      --color-destructive: #c94a38;
-      --color-destructive-foreground: #b84231;
-      --color-destructive-solid-foreground: #fcf9f2;
+      --color-destructive: #b84d42;
+      --color-destructive-foreground: #a53f35;
+      --color-destructive-solid-foreground: #ffffff;
 
-      --color-info: #0d9488;
-      --color-info-foreground: #0f766e;
-      --color-info-solid-foreground: #fcf9f2;
+      --color-info: #3b7ea1;
+      --color-info-foreground: #2e6582;
+      --color-info-solid-foreground: #ffffff;
 
-      --color-success: #2a7f62;
-      --color-success-foreground: #236b52;
-      --color-success-solid-foreground: #fcf9f2;
+      --color-success: #3d7a5a;
+      --color-success-foreground: #2f6649;
+      --color-success-solid-foreground: #ffffff;
 
-      --color-warning: #c28228;
-      --color-warning-foreground: #8a652a;
-      --color-warning-solid-foreground: #fcf9f2;
+      --color-warning: #c98a2c;
+      --color-warning-foreground: #8c5d18;
+      --color-warning-solid-foreground: #ffffff;
 
-      --color-border: #e4dac8;
-      --color-input: #dfd3be;
-      --color-ring: #2a7f62;
+      --color-border: #ede3d5;
+      --color-input: #e5d8c6;
+      --color-ring: #3d7a5a;
 
-      --color-surface: #f3ece0;
-      --color-surface-secondary: #ece3d2;
-      --color-surface-tertiary: #e4dac8;
-      --color-skeleton: rgba(24, 34, 48, 0.08);
+      --color-surface: #faf5eb;
+      --color-surface-secondary: #f3ead9;
+      --color-surface-tertiary: #ebe0cc;
+      --color-skeleton: rgba(62, 50, 51, 0.08);
 
-      --color-info-soft: #dceee4;
-      --color-info-subtle: #dceee4;
-      --color-success-soft: #dceee4;
-      --color-success-subtle: #dceee4;
-      --color-warning-soft: #f5ebd6;
-      --color-warning-subtle: #f3e7cc;
-      --color-destructive-soft: #f6dfd6;
-      --color-destructive-subtle: #f6dfd6;
+      --color-info-soft: #e2eff8;
+      --color-info-subtle: #e2eff8;
+      --color-success-soft: #e1f2e4;
+      --color-success-subtle: #e1f2e4;
+      --color-warning-soft: #fdf3d0;
+      --color-warning-subtle: #fdf3d0;
+      --color-destructive-soft: #fdebd8;
+      --color-destructive-subtle: #fdebd8;
     }
 
     @variant dark {
-      /* Figma Fintech Minimalist — Retro Dark Navy Palette */
-      --color-background: #0b0f19;
-      --color-foreground: #f1f5f9;
+      /* Meow Dark — Warm Espresso / Roasted Mocha Charcoal */
+      --color-background: #1b1615;
+      --color-foreground: #f7efe5;
 
-      --color-card: #131b2e;
-      --color-card-foreground: #f1f5f9;
+      --color-card: #251f1e;
+      --color-card-foreground: #f7efe5;
 
-      --color-popover: #172036;
-      --color-popover-foreground: #f1f5f9;
+      --color-popover: #2b2422;
+      --color-popover-foreground: #f7efe5;
 
-      --color-overlay: #1b2640;
-      --color-overlay-foreground: #f1f5f9;
-      --color-inset: rgba(5, 8, 15, 0.45);
+      --color-overlay: #332a28;
+      --color-overlay-foreground: #f7efe5;
+      --color-inset: rgba(14, 10, 9, 0.48);
 
-      --color-primary: #2dd4bf;
-      --color-primary-foreground: #0b0f19;
+      --color-primary: #f0c48b;
+      --color-primary-foreground: #1b1615;
 
-      --color-secondary: #1a243b;
-      --color-secondary-foreground: #f1f5f9;
+      --color-secondary: #302826;
+      --color-secondary-foreground: #f7efe5;
 
-      --color-muted: #1a243b;
-      --color-muted-foreground: #94a3b8;
+      --color-muted: #302826;
+      --color-muted-foreground: #b8a89a;
 
-      --color-accent: #22304d;
-      --color-accent-foreground: #f1f5f9;
+      --color-accent: #3b302d;
+      --color-accent-foreground: #f7efe5;
 
-      --color-destructive: #fb7185;
-      --color-destructive-foreground: #fb7185;
-      --color-destructive-solid-foreground: #0b0f19;
+      --color-destructive: #e88274;
+      --color-destructive-foreground: #e88274;
+      --color-destructive-solid-foreground: #1b1615;
 
-      --color-info: #2dd4bf;
-      --color-info-foreground: #2dd4bf;
-      --color-info-solid-foreground: #0b0f19;
+      --color-info: #8ec5e8;
+      --color-info-foreground: #8ec5e8;
+      --color-info-solid-foreground: #1b1615;
 
-      --color-success: #34d399;
-      --color-success-foreground: #34d399;
-      --color-success-solid-foreground: #0b0f19;
+      --color-success: #7cc49b;
+      --color-success-foreground: #7cc49b;
+      --color-success-solid-foreground: #1b1615;
 
-      --color-warning: #fb923c;
-      --color-warning-foreground: #fdba74;
-      --color-warning-solid-foreground: #0b0f19;
+      --color-warning: #ecc06a;
+      --color-warning-foreground: #ecc06a;
+      --color-warning-solid-foreground: #1b1615;
 
-      --color-border: #1e293b;
-      --color-input: #27354d;
-      --color-ring: #2dd4bf;
+      --color-border: #3c322f;
+      --color-input: #4a3d39;
+      --color-ring: #7cc49b;
 
-      --color-surface: #131b2e;
-      --color-surface-secondary: #1a243b;
-      --color-surface-tertiary: #22304d;
-      --color-skeleton: rgba(241, 245, 249, 0.1);
+      --color-surface: #251f1e;
+      --color-surface-secondary: #302826;
+      --color-surface-tertiary: #3b302d;
+      --color-skeleton: rgba(247, 239, 229, 0.1);
 
-      --color-info-soft: rgba(45, 212, 191, 0.14);
-      --color-info-subtle: rgba(45, 212, 191, 0.16);
-      --color-success-soft: rgba(52, 211, 153, 0.14);
-      --color-success-subtle: rgba(52, 211, 153, 0.16);
-      --color-warning-soft: rgba(251, 146, 60, 0.14);
-      --color-warning-subtle: rgba(251, 146, 60, 0.16);
-      --color-destructive-soft: rgba(251, 113, 133, 0.14);
-      --color-destructive-subtle: rgba(251, 113, 133, 0.16);
+      --color-info-soft: #1e2933;
+      --color-info-subtle: #1e2933;
+      --color-success-soft: #1f2d26;
+      --color-success-subtle: #1f2d26;
+      --color-warning-soft: #322b1e;
+      --color-warning-subtle: #322b1e;
+      --color-destructive-soft: #352721;
+      --color-destructive-subtle: #352721;
     }
   }
 }

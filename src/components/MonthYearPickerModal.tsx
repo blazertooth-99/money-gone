@@ -3,6 +3,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { ChevronLeft, ChevronRight, X } from "lucide-react-native";
 import { AnimatedPressable } from "panelui-native";
+import { CatSticker } from "@/components/CatSticker";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { MONTH_SHORT_ID, getCurrentYearMonth } from "@/utils/format";
 
@@ -61,8 +62,22 @@ export function MonthYearPickerModal({
         >
           <Animated.View
             entering={ZoomIn.duration(160)}
-            className="rounded-3xl border border-border bg-card p-5"
+            style={{ paddingTop: 26 }}
           >
+            {/* Peeking cat perched cleanly above top-right corner */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 24,
+                zIndex: 10,
+              }}
+            >
+              <CatSticker name="cat_question_grey" size={46} />
+            </View>
+
+            <View className="rounded-3xl border border-border bg-card p-5">
             <View className="flex-row items-center justify-between">
               <Text className="text-base font-extrabold tracking-tight text-foreground">
                 {mode === "year-only" ? "Pilih Tahun" : "Pilih Bulan & Tahun"}
@@ -229,6 +244,7 @@ export function MonthYearPickerModal({
                   </Text>
                 </AnimatedPressable>
               ) : null}
+            </View>
             </View>
           </Animated.View>
         </Pressable>

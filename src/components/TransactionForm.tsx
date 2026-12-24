@@ -14,7 +14,8 @@ import { AnimatedPressable, Button, Card } from "panelui-native";
 import type { CategoryRow, TransactionType } from "@/db";
 import { formatIsoDateTime } from "@/db";
 import { resolveReceiptUri } from "@/services/receiptStorage";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { getCategoryCatMeta } from "@/constants/catAssets";
+import { CatSticker } from "@/components/CatSticker";
 import { SimpleDatePickerModal } from "@/components/SimpleDatePickerModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import {
@@ -214,9 +215,9 @@ export function TransactionForm({
         </View>
       ) : null}
 
-      {/* Type Switch: Pengeluaran / Pemasukan */}
+      {/* Type Switch: Pengeluaran / Pemasukan with expressive cats */}
       <View
-        className="mb-4 flex-row rounded-xl border border-border p-1"
+        className="mb-4 flex-row rounded-2xl border border-border p-1"
         style={{ backgroundColor: colors.surface }}
       >
         <AnimatedPressable
@@ -225,11 +226,12 @@ export function TransactionForm({
             setType("EXPENSE");
             clearErrorAndNotify();
           }}
-          className="flex-1 items-center rounded-lg py-2.5"
+          className="flex-1 flex-row items-center justify-center rounded-xl py-2.5"
           style={
             type === "EXPENSE" ? { backgroundColor: colors.expense } : undefined
           }
         >
+          <CatSticker name="cat_sad_cream" size={20} style={{ marginRight: 6 }} />
           <Text
             className="text-sm font-bold"
             style={{
@@ -245,11 +247,12 @@ export function TransactionForm({
             setType("INCOME");
             clearErrorAndNotify();
           }}
-          className="flex-1 items-center rounded-lg py-2.5"
+          className="flex-1 flex-row items-center justify-center rounded-xl py-2.5"
           style={
             type === "INCOME" ? { backgroundColor: colors.income } : undefined
           }
         >
+          <CatSticker name="cat_love_yellow" size={20} style={{ marginRight: 6 }} />
           <Text
             className="text-sm font-bold"
             style={{
@@ -347,6 +350,7 @@ export function TransactionForm({
         <View className="flex-row gap-2">
           {filteredCategories.map((cat) => {
             const active = categoryId === cat.id;
+            const catMeta = getCategoryCatMeta(cat.icon, cat.type);
             return (
               <AnimatedPressable
                 key={cat.id}
@@ -355,19 +359,17 @@ export function TransactionForm({
                   setCategoryId(cat.id);
                   clearErrorAndNotify();
                 }}
-                className="flex-row items-center rounded-full border px-3.5 py-2"
+                className="flex-row items-center rounded-full border px-3 py-1.5"
                 style={{
-                  backgroundColor: active ? colors.primary : colors.card,
+                  backgroundColor: active
+                    ? colors.primary
+                    : colors.tints[catMeta.tint],
                   borderColor: active ? colors.primary : colors.border,
                 }}
               >
-                <CategoryIcon
-                  name={cat.icon}
-                  size={14}
-                  color={active ? colors.primaryText : colors.muted}
-                />
+                <CatSticker name={catMeta.cat} size={20} />
                 <Text
-                  className="ml-1.5 text-xs font-semibold"
+                  className="ml-1.5 text-xs font-bold"
                   style={{
                     color: active ? colors.primaryText : colors.text,
                   }}

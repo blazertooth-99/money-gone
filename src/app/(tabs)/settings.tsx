@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
-  Image,
   Linking,
   Modal,
   ScrollView,
@@ -22,14 +21,11 @@ import {
   ChevronRight,
   CloudUpload,
   FileSpreadsheet,
-  Inbox,
   LogIn,
   LogOut,
   Moon,
   Palette,
   RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
   Smartphone,
   Sun,
   Table,
@@ -62,6 +58,8 @@ import {
   exportPeriodToXlsx,
 } from "@/services/exportEngine";
 import type { ThemePreference } from "@/constants/theme";
+import { CatSticker } from "@/components/CatSticker";
+import { MeowConfirmDialog } from "@/components/MeowConfirmDialog";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import {
   formatBytes,
@@ -70,8 +68,6 @@ import {
   getCurrentYearMonth,
   shiftYearMonth,
 } from "@/utils/format";
-
-const ICON_M = require("../../../assets/icon-m.png");
 
 type ExportMode = "monthly" | "yearly";
 
@@ -96,6 +92,7 @@ export default function SettingsScreen() {
     totalBytes: 0,
   });
   const [purging, setPurging] = useState(false);
+  const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
 
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [authExpired, setAuthExpired] = useState(false);
@@ -286,37 +283,26 @@ export default function SettingsScreen() {
       Alert.alert("Sudah Bersih", "Tidak ada foto nota berusia > 1 tahun.");
       return;
     }
+    setConfirmPurgeOpen(true);
+  };
 
-    Alert.alert(
-      "Bersihkan Foto Nota > 1 Tahun?",
-      `${oldStats.fileCount} foto (${formatBytes(
-        oldStats.totalBytes
-      )}) akan dihapus dari penyimpanan lokal. Data angka transaksi di SQLite tetap aman.`,
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: "Hapus Foto",
-          style: "destructive",
-          onPress: async () => {
-            setPurging(true);
-            try {
-              const result = await purgeReceiptsOlderThan(1);
-              Alert.alert(
-                "Pembersihan Selesai",
-                `${result.fileCount} foto dihapus (${formatBytes(
-                  result.totalBytes
-                )} dibebaskan). ${result.clearedDbRows} transaksi diperbarui.`
-              );
-              await refreshStatus();
-            } catch {
-              Alert.alert("Gagal", "Terjadi kesalahan saat membersihkan arsip.");
-            } finally {
-              setPurging(false);
-            }
-          },
-        },
-      ]
-    );
+  const executePurgeOldReceipts = async () => {
+    setConfirmPurgeOpen(false);
+    setPurging(true);
+    try {
+      const result = await purgeReceiptsOlderThan(1);
+      Alert.alert(
+        "Pembersihan Selesai",
+        `${result.fileCount} foto dihapus (${formatBytes(
+          result.totalBytes
+        )} dibebaskan). ${result.clearedDbRows} transaksi diperbarui.`
+      );
+      await refreshStatus();
+    } catch {
+      Alert.alert("Gagal", "Terjadi kesalahan saat membersihkan arsip.");
+    } finally {
+      setPurging(false);
+    }
   };
 
   const stepPeriod = (delta: number) => {
@@ -340,11 +326,11 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View className="mt-3 flex-row items-center">
-          <Image
-            source={ICON_M}
-            style={{ width: 26, height: 26, marginRight: 8 }}
-            resizeMode="contain"
-            accessibilityLabel="MonGone"
+          <CatSticker
+            name="cat_blush_yellow"
+            size={30}
+            style={{ marginRight: 8 }}
+            accessibilityLabel="Pengaturan"
           />
           <Text className="text-xl font-extrabold tracking-tight text-foreground">
             Pengaturan
@@ -355,23 +341,17 @@ export default function SettingsScreen() {
         <AnimatedPressable
           pressScale={0.985}
           onPress={() => router.push("/drafts")}
-          className="mt-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4"
+          className="mt-4 flex-row items-center justify-between rounded-[24px] border border-border bg-card p-4"
           accessibilityRole="button"
           accessibilityLabel="Buka Draf Notifikasi"
         >
           <View className="flex-1 flex-row items-center pr-3">
-            <View
-              className="mr-3 h-10 w-10 items-center justify-center rounded-xl border border-border"
-              style={{
-                backgroundColor:
-                  draftCount > 0 ? colors.warningSoft : colors.surfaceSecondary,
-              }}
-            >
-              <Inbox
-                size={19}
-                color={draftCount > 0 ? colors.warning : colors.accent}
-              />
-            </View>
+            <CatSticker
+              name={draftCount > 0 ? "cat_question_grey" : "cat_laugh_beige"}
+              size={32}
+              badgeTint={draftCount > 0 ? "butter" : "mint"}
+              style={{ marginRight: 12 }}
+            />
             <View className="flex-1">
               <Text className="text-base font-bold text-foreground">
                 Draf Notifikasi
@@ -427,7 +407,7 @@ export default function SettingsScreen() {
                 className="text-[11px] font-bold"
                 style={{ color: colors.badgeTealText }}
               >
-                {resolvedTheme === "dark" ? "Retro Dark" : "Retro Warm"}
+                {resolvedTheme === "dark" ? "Meow Cocoa" : "Meow Warm"}
               </Text>
             </Badge>
           </View>
@@ -678,19 +658,22 @@ export default function SettingsScreen() {
               ? colors.badgeWarmText
               : colors.muted;
 
+          const statusCat = allGranted
+            ? "cat_sparkle_white"
+            : partialGranted
+              ? "cat_question_grey"
+              : "cat_sleepy_orange";
+
           return (
-            <Card className="mt-4 p-4 shadow-none">
+            <Card className="mt-4 rounded-[24px] p-4 shadow-none">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
-                  {allGranted ? (
-                    <ShieldCheck size={20} color={colors.income} />
-                  ) : (
-                    <ShieldAlert
-                      size={20}
-                      color={partialGranted ? colors.warning : colors.muted}
-                    />
-                  )}
-                  <Text className="ml-2 text-base font-bold text-foreground">
+                  <CatSticker
+                    name={statusCat}
+                    size={28}
+                    style={{ marginRight: 8 }}
+                  />
+                  <Text className="text-base font-bold text-foreground">
                     Auto-Capture Notifikasi
                   </Text>
                 </View>
@@ -947,6 +930,18 @@ export default function SettingsScreen() {
           </Button>
         </Card>
       </ScrollView>
+
+      <MeowConfirmDialog
+        visible={confirmPurgeOpen}
+        cat="cat_shocked_white"
+        title="Bersihkan Foto Nota > 1 Tahun?"
+        message={`${oldStats.fileCount} foto (${formatBytes(
+          oldStats.totalBytes
+        )}) akan dihapus dari penyimpanan lokal. Data angka transaksi di SQLite tetap aman.`}
+        confirmLabel="Hapus Foto"
+        onCancel={() => setConfirmPurgeOpen(false)}
+        onConfirm={executePurgeOldReceipts}
+      />
 
       <Modal visible={busyLabel !== null} transparent animationType="fade">
         <View className="flex-1 items-center justify-center bg-black/75 px-8">

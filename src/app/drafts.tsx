@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import {
-  AlertTriangle,
   ArrowLeft,
   Check,
   RefreshCw,
@@ -19,7 +18,8 @@ import {
 } from "@/db";
 import { detectInternalTransfer } from "@/parsers";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { getCategoryCatMeta } from "@/constants/catAssets";
+import { CatSticker } from "@/components/CatSticker";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { formatIdr } from "@/utils/format";
 
@@ -128,10 +128,13 @@ export default function DraftsScreen() {
           onRefresh={loadAndSync}
           contentContainerStyle={{ paddingBottom: 28 }}
           ListEmptyComponent={
-            <View className="mt-10 items-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12">
-              <Text className="text-center text-sm text-muted-foreground">
-                Tidak ada draf tertunda. Notifikasi dari 5 aplikasi whitelist
-                akan muncul di sini secara otomatis.
+            <View className="mt-10 items-center rounded-[24px] border border-dashed border-border bg-card/70 px-6 py-10">
+              <CatSticker name="cat_sleepy_orange" size={62} />
+              <Text className="mt-2.5 text-center text-sm font-bold text-foreground">
+                Semua draf sudah beres!
+              </Text>
+              <Text className="mt-1 text-center text-xs text-muted-foreground">
+                Notifikasi dari 5 aplikasi whitelist akan muncul otomatis di sini.
               </Text>
             </View>
           }
@@ -144,9 +147,10 @@ export default function DraftsScreen() {
             const cat = item.categoryId
               ? categoryMap[item.categoryId]
               : undefined;
+            const catMeta = getCategoryCatMeta(cat?.icon, item.type);
 
             return (
-              <Card className="mb-3 p-4 shadow-none">
+              <Card className="mb-3 rounded-[24px] p-4 shadow-none">
                 {isPossibleInternal ? (
                   <View className="mb-2.5 self-start">
                     <Badge
@@ -158,7 +162,7 @@ export default function DraftsScreen() {
                         borderColor: colors.warning,
                       }}
                     >
-                      <AlertTriangle size={12} color={colors.warning} />
+                      <CatSticker name="cat_nervous_calico" size={16} />
                       <Text
                         className="ml-1 text-[11px] font-bold"
                         style={{ color: colors.badgeWarmText }}
@@ -171,20 +175,12 @@ export default function DraftsScreen() {
 
                 <View className="flex-row items-start justify-between">
                   <View className="flex-1 flex-row items-center pr-3">
-                    <View
-                      className="mr-3 h-10 w-10 items-center justify-center rounded-xl border border-border"
-                      style={{
-                        backgroundColor: isIncome
-                          ? colors.incomeSoft
-                          : colors.surfaceSecondary,
-                      }}
-                    >
-                      <CategoryIcon
-                        name={cat?.icon}
-                        size={17}
-                        color={isIncome ? colors.income : colors.text}
-                      />
-                    </View>
+                    <CatSticker
+                      name={catMeta.cat}
+                      size={32}
+                      badgeTint={catMeta.tint}
+                      style={{ marginRight: 10 }}
+                    />
                     <View className="flex-1">
                       <Text
                         className="text-[15px] font-bold text-foreground"

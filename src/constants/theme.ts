@@ -1,3 +1,5 @@
+import type { CategoryTintKey } from "./catAssets";
+
 export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
@@ -27,80 +29,99 @@ export interface ThemePalette {
   tabBarBg: string;
   tabBarBorder: string;
   tabActive: string;
+  tabActivePill: string;
   tabInactive: string;
   splashBg: string;
+  tints: Record<CategoryTintKey, string>;
 }
 
 export const BRAND = {
   shortName: "MonGone",
   fullName: "MoneyGone",
-  splashBgLight: "#F7F3E9",
-  splashBgDark: "#0B0F19",
-  splashBg: "#F7F3E9",
+  editionName: "MonGone Meow",
+  splashBgLight: "#FFF8EE",
+  splashBgDark: "#1B1615",
+  splashBg: "#FFF8EE",
 } as const;
 
+// Meow Light — Warm Cream & Soft Pastel Ledger (inspired by cozy hand-drawn cat bookkeeper)
 export const LIGHT_PALETTE: ThemePalette = {
-  bg: "#F7F3E9",
-  surface: "#F3ECE0",
-  surfaceSecondary: "#ECE3D2",
-  card: "#FCF9F2",
-  border: "#E4DAC8",
-  borderStrong: "#D2C4AB",
-  text: "#182230",
-  muted: "#6E6A61",
-  primary: "#182230",
-  primaryText: "#FCF9F2",
-  accent: "#2A7F62",
-  accentText: "#FCF9F2",
-  income: "#2A7F62",
-  incomeSoft: "#DCEEE4",
-  expense: "#C94A38",
-  expenseSoft: "#F6DFD6",
-  warning: "#C28228",
-  warningSoft: "#F5EBD6",
-  badgeWarmBg: "#F3E7CC",
-  badgeWarmText: "#8A652A",
-  badgeTealBg: "#DCEEE4",
-  badgeTealText: "#2A7F62",
-  tabBarBg: "#FCF9F2",
-  tabBarBorder: "#E4DAC8",
-  tabActive: "#182230",
-  tabInactive: "#8A8378",
-  splashBg: "#F7F3E9",
+  bg: "#FFF8EE",
+  surface: "#FAF5EB",
+  surfaceSecondary: "#F3EAD9",
+  card: "#FFFFFF",
+  border: "#EDE3D5",
+  borderStrong: "#DFD1BD",
+  text: "#3E3233",
+  muted: "#7A6A69",
+  primary: "#3E3233",
+  primaryText: "#FFF8EE",
+  accent: "#3D7A5A",
+  accentText: "#FFFFFF",
+  income: "#3D7A5A",
+  incomeSoft: "#E1F2E4",
+  expense: "#B84D42",
+  expenseSoft: "#FDEBD8",
+  warning: "#C98A2C",
+  warningSoft: "#FDF3D0",
+  badgeWarmBg: "#FDF3D0",
+  badgeWarmText: "#8C5D18",
+  badgeTealBg: "#E1F2E4",
+  badgeTealText: "#2F6649",
+  tabBarBg: "#FFFFFF",
+  tabBarBorder: "#EDE3D5",
+  tabActive: "#3E3233",
+  tabActivePill: "#FDF3D0",
+  tabInactive: "#8F7E7B",
+  splashBg: "#FFF8EE",
+  tints: {
+    peach: "#FDEBD8",
+    butter: "#FDF3D0",
+    mint: "#E1F2E4",
+    sky: "#E2EFF8",
+    blush: "#F3E7F2",
+  },
 };
 
-// Figma Palette 1 (Fintech Minimalist — Dark Mode) harmonized with MonGone vintage navy & teal lettering
+// Meow Dark — Warm Espresso / Cocoa Charcoal harmonized with die-cut pastel cat stickers
 export const DARK_PALETTE: ThemePalette = {
-  bg: "#0B0F19",
-  surface: "#131B2E",
-  surfaceSecondary: "#1A243B",
-  card: "#131B2E",
-  border: "#1E293B",
-  borderStrong: "#2B3B56",
-  text: "#F1F5F9",
-  muted: "#94A3B8",
-  primary: "#2DD4BF",
-  primaryText: "#0B0F19",
-  accent: "#2DD4BF",
-  accentText: "#0B0F19",
-  income: "#34D399",
-  incomeSoft: "rgba(52, 211, 153, 0.14)",
-  expense: "#FB7185",
-  expenseSoft: "rgba(251, 113, 133, 0.14)",
-  warning: "#FB923C",
-  warningSoft: "rgba(251, 146, 60, 0.14)",
-  badgeWarmBg: "rgba(251, 146, 60, 0.16)",
-  badgeWarmText: "#FDBA74",
-  badgeTealBg: "rgba(45, 212, 191, 0.16)",
-  badgeTealText: "#5EEAD4",
-  tabBarBg: "#131B2E",
-  tabBarBorder: "#1E293B",
-  tabActive: "#2DD4BF",
-  tabInactive: "#94A3B8",
-  splashBg: "#0B0F19",
+  bg: "#1B1615",
+  surface: "#251F1E",
+  surfaceSecondary: "#302826",
+  card: "#251F1E",
+  border: "#3C322F",
+  borderStrong: "#52443F",
+  text: "#F7EFE5",
+  muted: "#B8A89A",
+  primary: "#F0C48B",
+  primaryText: "#1B1615",
+  accent: "#7CC49B",
+  accentText: "#1B1615",
+  income: "#7CC49B",
+  incomeSoft: "#1F2D26",
+  expense: "#E88274",
+  expenseSoft: "#352721",
+  warning: "#ECC06A",
+  warningSoft: "#322B1E",
+  badgeWarmBg: "#322B1E",
+  badgeWarmText: "#ECC06A",
+  badgeTealBg: "#1F2D26",
+  badgeTealText: "#7CC49B",
+  tabBarBg: "#251F1E",
+  tabBarBorder: "#3C322F",
+  tabActive: "#F7EFE5",
+  tabActivePill: "#352B25",
+  tabInactive: "#9B8A7E",
+  splashBg: "#1B1615",
+  tints: {
+    peach: "#352721",
+    butter: "#322B1E",
+    mint: "#1F2D26",
+    sky: "#1E2933",
+    blush: "#312227",
+  },
 };
 
-// Kept for backward compatibility
 export const COLORS = LIGHT_PALETTE;
 
 export function getPalette(scheme: ResolvedTheme): ThemePalette {

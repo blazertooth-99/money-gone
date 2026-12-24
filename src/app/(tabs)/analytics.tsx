@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Image, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -22,7 +22,8 @@ import {
   type TransactionRow,
   type YearlySummary,
 } from "@/db";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { getCategoryCatMeta } from "@/constants/catAssets";
+import { CatSticker } from "@/components/CatSticker";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import {
@@ -34,8 +35,6 @@ import {
   getCurrentYearMonth,
   shiftYearMonth,
 } from "@/utils/format";
-
-const ICON_M = require("../../../assets/icon-m.png");
 
 type AnalyticsScope = "monthly" | "yearly";
 type RecapFilter = "EXPENSE" | "INCOME" | "ALL";
@@ -241,14 +240,14 @@ export default function AnalyticsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 36 }}
       >
-        {/* Consistent Header with M Mark */}
+        {/* Consistent Header with Starry Cat */}
         <View className="mt-3 flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <Image
-              source={ICON_M}
-              style={{ width: 26, height: 26, marginRight: 8 }}
-              resizeMode="contain"
-              accessibilityLabel="MonGone"
+            <CatSticker
+              name="cat_starry_yellow"
+              size={30}
+              style={{ marginRight: 8 }}
+              accessibilityLabel="Grafik dan Rekap"
             />
             <Text className="text-xl font-extrabold tracking-tight text-foreground">
               Grafik &amp; Rekap
@@ -464,8 +463,9 @@ export default function AnalyticsScreen() {
             </View>
 
             {maxChartValue === 0 ? (
-              <View className="mt-4 items-center rounded-xl border border-dashed border-border bg-surface/50 py-10 px-4">
-                <Text className="text-center text-xs text-muted-foreground">
+              <View className="mt-4 items-center rounded-2xl border border-dashed border-border bg-surface/60 py-8 px-4">
+                <CatSticker name="cat_sleepy_orange" size={50} />
+                <Text className="mt-2 text-center text-xs text-muted-foreground">
                   Belum ada data transaksi untuk digrafikkan pada periode ini.
                 </Text>
               </View>
@@ -699,6 +699,7 @@ export default function AnalyticsScreen() {
                       ? Math.round((item.totalAmount / recapGrandTotal) * 100)
                       : 0;
                   const barColor = isIncome ? colors.income : colors.expense;
+                  const catMeta = getCategoryCatMeta(item.categoryIcon, item.type);
 
                   return (
                     <View
@@ -707,20 +708,12 @@ export default function AnalyticsScreen() {
                     >
                       <View className="flex-row items-center justify-between">
                         <View className="flex-1 flex-row items-center pr-2">
-                          <View
-                            className="mr-2.5 h-9 w-9 items-center justify-center rounded-xl border border-border"
-                            style={{
-                              backgroundColor: isIncome
-                                ? colors.incomeSoft
-                                : colors.surfaceSecondary,
-                            }}
-                          >
-                            <CategoryIcon
-                              name={item.categoryIcon}
-                              size={16}
-                              color={isIncome ? colors.income : colors.text}
-                            />
-                          </View>
+                          <CatSticker
+                            name={catMeta.cat}
+                            size={28}
+                            badgeTint={catMeta.tint}
+                            style={{ marginRight: 10 }}
+                          />
                           <View className="flex-1">
                             <Text
                               className="text-xs font-bold text-foreground"

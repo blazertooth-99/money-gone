@@ -1,21 +1,29 @@
-name: Release Android APK
+name: Release Android APK (Meow Edition)
 
 on:
   push:
     tags:
-      - "v*"
+      - "v*-meow*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.3.0)"
+        description: "Release tag (e.g. v2.0.0-meow)"
         required: true
         type: string
+      variant:
+        description: "Build variant: meow (com.mongone.app) or meow-standalone (com.mongone.app.meow)"
+        required: false
+        default: "meow"
+        type: choice
+        options:
+          - meow
+          - meow-standalone
 
 permissions:
   contents: write
 
 jobs:
-  build-android-release:
+  build-android-meow-release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -23,16 +31,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve release tag
+      - name: Resolve release tag & artifact name
         id: meta
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="${{ inputs.tag }}"
+            VARIANT="${{ inputs.variant }}"
           else
             TAG="${GITHUB_REF_NAME}"
+            VARIANT="meow"
+          fi
+          SUFFIX=""
+          if [ "$VARIANT" = "meow-standalone" ]; then
+            SUFFIX="-standalone"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=MoneyGone-${TAG}-android.apk" >> "$GITHUB_OUTPUT"
+          echo "variant=${VARIANT}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=MoneyGone-Meow-${TAG}${SUFFIX}-android.apk" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
@@ -63,7 +78,9 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Expo Prebuild (Android)
+      - name: Expo Prebuild (Android — Meow Edition)
+        env:
+          APP_VARIANT: ${{ steps.meta.outputs.variant }}
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Build Android Release APK (Gradle)
@@ -97,10 +114,11 @@ jobs:
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
-              --title "MoneyGone ${TAG}" \
-              --notes "## MoneyGone ${TAG}
+              --title "MoneyGone Meow ${TAG}" \
+              --notes "## MoneyGone Meow Edition ${TAG}
 
           ### Ready-to-Install Android APK
           - **Asset**: \`${APK}\` (${SIZE_MB} MB)
+          - **Variant**: \`${{ steps.meta.outputs.variant }}\`
           - **SHA-256**: \`${SHA}\`"
           fi

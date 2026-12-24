@@ -10,6 +10,8 @@ import {
   type TransactionRow,
 } from "@/db";
 import { deleteReceiptFiles } from "@/services/receiptStorage";
+import { CatSticker } from "@/components/CatSticker";
+import { MeowConfirmDialog } from "@/components/MeowConfirmDialog";
 import { getSourceBadgeMeta } from "@/components/TransactionCard";
 import {
   TransactionForm,
@@ -33,6 +35,7 @@ export function TransactionEditModal({
 }: TransactionEditModalProps) {
   const { colors } = useAppTheme();
   const [isDirty, setIsDirty] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const initialValues = useMemo<Partial<TransactionFormValues> | undefined>(() => {
     if (!transaction) return undefined;
@@ -68,7 +71,6 @@ export function TransactionEditModal({
 
   const handleSubmit = (values: TransactionFormValues) => {
     if (!transaction) return;
-    // Only patch editable fields so inputSource, status, sourceApp, rawHash, createdAt remain intact
     updateTransaction(transaction.id, {
       type: values.type,
       amount: values.amount,
@@ -84,34 +86,20 @@ export function TransactionEditModal({
     onClose();
   };
 
-  const handleDelete = () => {
+  const executeDelete = async () => {
     if (!transaction) return;
-    const sign = transaction.type === "INCOME" ? "+" : "-";
-    Alert.alert(
-      "Hapus Transaksi",
-      `Hapus "${transaction.title}" (${sign}${formatIdr(transaction.amount)})?`,
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: "Hapus",
-          style: "destructive",
-          onPress: async () => {
-            const { orphanReceiptUris } = deleteTransactionsBatch([
-              transaction.id,
-            ]);
-            if (orphanReceiptUris.length > 0) {
-              await deleteReceiptFiles(orphanReceiptUris);
-            }
-            setIsDirty(false);
-            onSaved();
-            onClose();
-          },
-        },
-      ]
-    );
+    setConfirmDeleteOpen(false);
+    const { orphanReceiptUris } = deleteTransactionsBatch([transaction.id]);
+    if (orphanReceiptUris.length > 0) {
+      await deleteReceiptFiles(orphanReceiptUris);
+    }
+    setIsDirty(false);
+    onSaved();
+    onClose();
   };
 
   const badge = transaction ? getSourceBadgeMeta(transaction.inputSource) : null;
+  const deleteSign = transaction?.type === "INCOME" ? "+" : "-";
 
   return (
     <Modal
@@ -123,6 +111,7 @@ export function TransactionEditModal({
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <View className="flex-row items-center justify-between border-b border-border px-5 py-3.5">
           <View className="flex-row items-center gap-2">
+            <CatSticker name="cat_thinking_orange" size={28} />
             <Text className="text-lg font-extrabold tracking-tight text-foreground">
               Edit Transaksi
             </Text>
@@ -130,7 +119,7 @@ export function TransactionEditModal({
               <Badge
                 size="xs"
                 variant={badge.tone === "teal" ? "info" : "warning"}
-                className="rounded-md px-2 py-0.5"
+                className="rounded-full px-2 py-0.5"
                 style={{
                   backgroundColor:
                     badge.tone === "teal"
@@ -185,12 +174,26 @@ export function TransactionEditModal({
                 secondaryAction={{
                   label: "Hapus Transaksi",
                   destructive: true,
-                  onPress: handleDelete,
+                  onPress: () => setConfirmDeleteOpen(true),
                 }}
               />
             </View>
           </ScrollView>
         ) : null}
+
+        <MeowConfirmDialog
+          visible={confirmDeleteOpen && transaction !== null}
+          cat="cat_shocked_white"
+          title="Hapus Transaksi?"
+          message={
+            transaction
+              ? `Hapus "${transaction.title}" (${deleteSign}${formatIdr(transaction.amount)})? Catatan yang dihapus tidak dapat dikembalikan.`
+              : ""
+          }
+          confirmLabel="Ya, Hapus"
+          onCancel={() => setConfirmDeleteOpen(false)}
+          onConfirm={executeDelete}
+        />
       </SafeAreaView>
     </Modal>
   );

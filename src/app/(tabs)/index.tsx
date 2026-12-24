@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Image, RefreshControl, ScrollView, Text, View } from "react-native";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -7,7 +7,6 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
   Camera,
   ChevronDown,
   ChevronLeft,
@@ -27,7 +26,10 @@ import {
   type YearlySummary,
 } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
+import { getBalanceMoodCat } from "@/constants/catAssets";
+import { CatSticker } from "@/components/CatSticker";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
+import { PawWatermark } from "@/components/PawWatermark";
 import { TransactionCard } from "@/components/TransactionCard";
 import { TransactionEditModal } from "@/components/TransactionEditModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -37,8 +39,6 @@ import {
   getCurrentYearMonth,
   shiftYearMonth,
 } from "@/utils/format";
-
-const ICON_M = require("../../../assets/icon-m.png");
 
 interface CategoryMeta {
   name: string;
@@ -106,11 +106,20 @@ export default function DashboardScreen() {
     }
   };
 
+  const monthMoodCat = getBalanceMoodCat(summary.netBalance);
+  const yearMoodCat =
+    yearlySummary.netBalance > 0
+      ? "cat_smug_yellow"
+      : yearlySummary.netBalance < 0
+        ? "cat_sad_cream"
+        : "cat_calm_white";
+
   return (
     <SafeAreaView
       edges={["top"]}
       style={{ flex: 1, backgroundColor: colors.bg }}
     >
+      <PawWatermark />
       <ScrollView
         className="flex-1 px-5"
         showsVerticalScrollIndicator={false}
@@ -127,11 +136,11 @@ export default function DashboardScreen() {
         <View className="mt-3 flex-row items-center justify-between">
           <View className="flex-1 pr-2">
             <View className="flex-row items-center">
-              <Image
-                source={ICON_M}
-                style={{ width: 26, height: 26, marginRight: 8 }}
-                resizeMode="contain"
-                accessibilityLabel="MonGone"
+              <CatSticker
+                name="cat_wink_calico"
+                size={32}
+                style={{ marginRight: 7 }}
+                accessibilityLabel="MonGone Meow"
               />
               <Text className="text-xl font-extrabold tracking-tight text-foreground">
                 Mon
@@ -139,7 +148,7 @@ export default function DashboardScreen() {
               </Text>
             </View>
             <Text className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-              Ringkasan Keuangan Terkonfirmasi
+              Catatan Keuangan · Meow Edition
             </Text>
           </View>
 
@@ -158,7 +167,7 @@ export default function DashboardScreen() {
               className="flex-row items-center px-1.5 py-1"
               accessibilityLabel="Pilih bulan dan tahun"
             >
-              <Text className="text-xs font-semibold text-foreground">
+              <Text className="text-xs font-bold text-foreground">
                 {formatMonthLabel(yearMonth)}
               </Text>
               <ChevronDown
@@ -178,14 +187,33 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Monthly Balance Summary Card */}
-        <Animated.View entering={FadeInDown.duration(200)}>
-          <Card className="mt-4 p-5 shadow-none">
+        {/* Monthly Balance Summary Card with Reactive Peeking Cat */}
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          style={{ marginTop: 22, paddingTop: 18 }}
+        >
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: -8,
+              right: 18,
+              zIndex: 10,
+            }}
+          >
+            <CatSticker
+              name={monthMoodCat}
+              size={60}
+              animate={summary.netBalance > 0 ? "bob" : "none"}
+            />
+          </View>
+
+          <Card className="rounded-[26px] p-5 shadow-none">
             <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
               Saldo Bersih Bulan Ini
             </Text>
             <Text
-              className="mt-1.5 text-[30px] font-extrabold tracking-tight"
+              className="mt-1.5 pr-12 text-[30px] font-extrabold tracking-tight"
               style={{
                 color: summary.netBalance >= 0 ? colors.text : colors.expense,
                 fontVariant: ["tabular-nums"],
@@ -196,13 +224,13 @@ export default function DashboardScreen() {
 
             <View className="mt-4 flex-row gap-3">
               <View
-                className="flex-1 rounded-xl p-3.5"
+                className="flex-1 rounded-2xl p-3.5"
                 style={{ backgroundColor: colors.incomeSoft }}
               >
                 <View className="flex-row items-center">
                   <ArrowDownLeft size={14} color={colors.income} />
                   <Text
-                    className="ml-1 text-xs font-semibold"
+                    className="ml-1 text-xs font-bold"
                     style={{ color: colors.income }}
                   >
                     Pemasukan
@@ -220,13 +248,13 @@ export default function DashboardScreen() {
               </View>
 
               <View
-                className="flex-1 rounded-xl p-3.5"
+                className="flex-1 rounded-2xl p-3.5"
                 style={{ backgroundColor: colors.expenseSoft }}
               >
                 <View className="flex-row items-center">
                   <ArrowUpRight size={14} color={colors.expense} />
                   <Text
-                    className="ml-1 text-xs font-semibold"
+                    className="ml-1 text-xs font-bold"
                     style={{ color: colors.expense }}
                   >
                     Pengeluaran
@@ -263,21 +291,24 @@ export default function DashboardScreen() {
           <AnimatedPressable
             pressScale={0.985}
             onPress={() => router.push("/(tabs)/analytics")}
-            className="mt-3 rounded-2xl border border-border bg-card p-4"
+            className="mt-3 rounded-[24px] border border-border bg-card p-4"
             accessibilityLabel={`Ringkasan saldo tahun ${activeYear}, ketuk untuk membuka grafik`}
           >
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center">
-                <View className="mr-2 h-7 w-7 items-center justify-center rounded-lg bg-surface-secondary">
-                  <BarChart3 size={14} color={colors.accent} />
-                </View>
+                <CatSticker
+                  name={yearMoodCat}
+                  size={24}
+                  badgeTint="butter"
+                  style={{ marginRight: 8 }}
+                />
                 <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                   Saldo Bersih Tahun {activeYear}
                 </Text>
               </View>
               <View className="flex-row items-center">
                 <Text
-                  className="text-[11px] font-semibold"
+                  className="text-[11px] font-bold"
                   style={{ color: colors.accent }}
                 >
                   Grafik
@@ -342,62 +373,70 @@ export default function DashboardScreen() {
           </AnimatedPressable>
         </Animated.View>
 
-        {/* Akses Cepat */}
+        {/* Akses Cepat — Soft Pastel Cat Tiles */}
         <Animated.View entering={FadeInDown.delay(75).duration(200)}>
-          <Text className="mt-5 mb-2.5 text-sm font-bold text-foreground">
+          <Text className="mt-5 mb-2.5 text-sm font-extrabold text-foreground">
             Akses Cepat
           </Text>
           <View className="flex-row gap-2.5">
             <AnimatedPressable
-              pressScale={0.96}
+              pressScale={0.95}
               onPress={() =>
                 router.push({
                   pathname: "/(tabs)/add",
                   params: { mode: "manual" },
                 })
               }
-              className="flex-1 items-center rounded-2xl border border-border bg-card py-4"
+              className="flex-1 items-center rounded-[22px] border border-border py-3.5"
+              style={{ backgroundColor: colors.tints.butter }}
             >
-              <View className="mb-1.5 h-9 w-9 items-center justify-center rounded-xl bg-surface-secondary">
-                <PenLine size={18} color={colors.text} strokeWidth={1.9} />
+              <View className="mb-1.5 flex-row items-center">
+                <CatSticker name="cat_thinking_orange" size={28} />
+                <View className="-ml-1.5 h-6 w-6 items-center justify-center rounded-full border border-border bg-card">
+                  <PenLine size={12} color={colors.text} strokeWidth={2.2} />
+                </View>
               </View>
-              <Text className="text-xs font-semibold text-foreground">
-                Manual
-              </Text>
+              <Text className="text-xs font-bold text-foreground">Manual</Text>
             </AnimatedPressable>
 
             <AnimatedPressable
-              pressScale={0.96}
+              pressScale={0.95}
               onPress={() =>
                 router.push({
                   pathname: "/(tabs)/add",
                   params: { mode: "voice" },
                 })
               }
-              className="flex-1 items-center rounded-2xl border border-border bg-card py-4"
+              className="flex-1 items-center rounded-[22px] border border-border py-3.5"
+              style={{ backgroundColor: colors.tints.sky }}
             >
-              <View className="mb-1.5 h-9 w-9 items-center justify-center rounded-xl bg-surface-secondary">
-                <Mic size={18} color={colors.text} strokeWidth={1.9} />
+              <View className="mb-1.5 flex-row items-center">
+                <CatSticker name="cat_cheerful_calico" size={28} />
+                <View className="-ml-1.5 h-6 w-6 items-center justify-center rounded-full border border-border bg-card">
+                  <Mic size={12} color={colors.text} strokeWidth={2.2} />
+                </View>
               </View>
-              <Text className="text-xs font-semibold text-foreground">
-                Suara
-              </Text>
+              <Text className="text-xs font-bold text-foreground">Suara</Text>
             </AnimatedPressable>
 
             <AnimatedPressable
-              pressScale={0.96}
+              pressScale={0.95}
               onPress={() =>
                 router.push({
                   pathname: "/(tabs)/add",
                   params: { mode: "ocr" },
                 })
               }
-              className="flex-1 items-center rounded-2xl border border-border bg-card py-4"
+              className="flex-1 items-center rounded-[22px] border border-border py-3.5"
+              style={{ backgroundColor: colors.tints.mint }}
             >
-              <View className="mb-1.5 h-9 w-9 items-center justify-center rounded-xl bg-surface-secondary">
-                <Camera size={18} color={colors.text} strokeWidth={1.9} />
+              <View className="mb-1.5 flex-row items-center">
+                <CatSticker name="cat_puppy_white" size={28} />
+                <View className="-ml-1.5 h-6 w-6 items-center justify-center rounded-full border border-border bg-card">
+                  <Camera size={12} color={colors.text} strokeWidth={2.2} />
+                </View>
               </View>
-              <Text className="text-xs font-semibold text-foreground">
+              <Text className="text-xs font-bold text-foreground">
                 Scan Nota
               </Text>
             </AnimatedPressable>
@@ -407,7 +446,7 @@ export default function DashboardScreen() {
         {/* Transaksi Terbaru */}
         <Animated.View entering={FadeInDown.delay(110).duration(200)}>
           <View className="mt-6 flex-row items-center justify-between">
-            <Text className="text-sm font-bold text-foreground">
+            <Text className="text-sm font-extrabold text-foreground">
               Transaksi Terbaru
             </Text>
             <AnimatedPressable
@@ -415,7 +454,7 @@ export default function DashboardScreen() {
               onPress={() => router.push("/(tabs)/history")}
               className="flex-row items-center py-1"
             >
-              <Text className="text-xs font-semibold text-muted-foreground">
+              <Text className="text-xs font-bold text-muted-foreground">
                 Lihat Semua
               </Text>
               <ArrowRight
@@ -426,11 +465,15 @@ export default function DashboardScreen() {
             </AnimatedPressable>
           </View>
 
-          <View className="mt-2.5 pb-8">
+          <View className="mt-2.5 pb-6">
             {recent.length === 0 ? (
-              <View className="items-center rounded-2xl border border-dashed border-border bg-card/60 py-10 px-6">
-                <Text className="text-center text-sm text-muted-foreground">
-                  Belum ada transaksi terkonfirmasi bulan ini.
+              <View className="items-center rounded-[24px] border border-dashed border-border bg-card/70 py-9 px-6">
+                <CatSticker name="cat_sleepy_orange" size={58} />
+                <Text className="mt-2 text-center text-sm font-bold text-foreground">
+                  Belum ada catatan bulan ini
+                </Text>
+                <Text className="mt-1 text-center text-xs text-muted-foreground">
+                  Mulai catat manual, suara, atau scan nota di atas.
                 </Text>
               </View>
             ) : (

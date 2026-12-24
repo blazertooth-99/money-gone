@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   ScrollView,
   Text,
@@ -14,11 +13,9 @@ import * as ImagePicker from "expo-image-picker";
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import {
-  AlertTriangle,
   Camera,
   Image as ImageIcon,
   Mic,
-  ShieldAlert,
   Square,
   X,
 } from "lucide-react-native";
@@ -38,14 +35,13 @@ import {
   startIndonesianVoiceRecognition,
   stopVoiceRecognition,
 } from "@/services/voiceService";
+import { CatSticker } from "@/components/CatSticker";
 import {
   TransactionForm,
   type TransactionFormValues,
 } from "@/components/TransactionForm";
 import { useAppTheme } from "@/theme/ThemeProvider";
 import { formatIdr } from "@/utils/format";
-
-const ICON_M = require("../../../assets/icon-m.png");
 
 type InputMode = "manual" | "voice" | "ocr";
 
@@ -295,12 +291,13 @@ export default function AddTransactionScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header with consistent Retro M Mark */}
+        {/* Header with Meow Sparkle Cat */}
         <View className="mt-3 flex-row items-center">
-          <Image
-            source={ICON_M}
-            style={{ width: 26, height: 26, marginRight: 8 }}
-            resizeMode="contain"
+          <CatSticker
+            name="cat_sparkle_white"
+            size={30}
+            style={{ marginRight: 8 }}
+            accessibilityLabel="Catat Transaksi"
           />
           <Text className="text-xl font-extrabold tracking-tight text-foreground">
             Catat Transaksi
@@ -337,24 +334,31 @@ export default function AddTransactionScreen() {
 
         {mode === "voice" ? (
           <Animated.View entering={FadeInDown.duration(180)}>
-            <Card className="mb-4 items-center p-5 shadow-none">
+            <Card className="mb-4 items-center rounded-[24px] p-5 shadow-none">
+              <View className="mb-2">
+                <CatSticker
+                  name={listening ? "cat_cheerful_calico" : "cat_wink_white"}
+                  size={44}
+                  animate={listening ? "wobble" : "none"}
+                />
+              </View>
               <AnimatedPressable
                 pressScale={0.94}
                 onPress={handleToggleVoice}
-                className="h-16 w-16 items-center justify-center rounded-full"
+                className="h-14 w-14 items-center justify-center rounded-full"
                 style={{
                   backgroundColor: listening ? colors.expense : colors.primary,
                 }}
               >
                 {listening ? (
-                  <Square size={22} color={colors.primaryText} />
+                  <Square size={20} color={colors.primaryText} />
                 ) : (
-                  <Mic size={24} color={colors.primaryText} />
+                  <Mic size={22} color={colors.primaryText} />
                 )}
               </AnimatedPressable>
-              <Text className="mt-3 text-xs font-semibold text-foreground">
+              <Text className="mt-2.5 text-xs font-semibold text-foreground">
                 {listening
-                  ? "Ketuk untuk berhenti"
+                  ? "Mendengarkan... ketuk untuk berhenti"
                   : "Ketuk & ucapkan transaksi (ID)"}
               </Text>
               {transcript ? (
@@ -400,19 +404,25 @@ export default function AddTransactionScreen() {
         {processingOcr ? (
           <Animated.View
             entering={FadeIn.duration(150)}
-            className="mb-4 flex-row items-center rounded-xl border p-3.5"
+            className="mb-4 flex-row items-center rounded-2xl border p-3.5"
             style={{
               backgroundColor: colors.incomeSoft,
               borderColor: colors.accent,
             }}
           >
+            <CatSticker name="cat_question_grey" size={34} animate="wobble" />
+            <View className="ml-2.5 flex-1">
+              <Text
+                className="text-xs font-bold"
+                style={{ color: colors.accent }}
+              >
+                Sedang membaca nota...
+              </Text>
+              <Text className="mt-0.5 text-[11px] text-muted-foreground">
+                Memvalidasi teks &amp; mengarsipkan foto
+              </Text>
+            </View>
             <ActivityIndicator size="small" color={colors.accent} />
-            <Text
-              className="ml-2.5 text-xs font-semibold"
-              style={{ color: colors.accent }}
-            >
-              Memvalidasi &amp; memindai teks nota...
-            </Text>
           </Animated.View>
         ) : null}
 
@@ -420,19 +430,15 @@ export default function AddTransactionScreen() {
         {ocrRejectedMessage && !processingOcr ? (
           <Animated.View
             entering={FadeIn.duration(160)}
-            className="mb-4 rounded-xl border p-3.5"
+            className="mb-4 rounded-2xl border p-3.5"
             style={{
               backgroundColor: colors.expenseSoft,
               borderColor: colors.expense,
             }}
           >
             <View className="flex-row items-start">
-              <ShieldAlert
-                size={16}
-                color={colors.expense}
-                style={{ marginTop: 1 }}
-              />
-              <View className="ml-2 flex-1 pr-2">
+              <CatSticker name="cat_sideeye_grey" size={34} />
+              <View className="ml-2.5 flex-1 pr-2">
                 <Text
                   className="text-xs font-bold"
                   style={{ color: colors.expense }}
@@ -457,18 +463,14 @@ export default function AddTransactionScreen() {
         {ocrWarning && !processingOcr ? (
           <Animated.View
             entering={FadeIn.duration(160)}
-            className="mb-4 rounded-xl border p-3.5"
+            className="mb-4 rounded-2xl border p-3.5"
             style={{
               backgroundColor: colors.warningSoft,
               borderColor: colors.warning,
             }}
           >
             <View className="flex-row items-start">
-              <AlertTriangle
-                size={16}
-                color={colors.warning}
-                style={{ marginTop: 1 }}
-              />
+              <CatSticker name="cat_nervous_calico" size={32} />
               <Text
                 className="ml-2 flex-1 pr-2 text-xs leading-4 font-medium"
                 style={{ color: colors.badgeWarmText }}
