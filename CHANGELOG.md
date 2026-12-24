@@ -4,9 +4,10 @@ All notable changes to **MoneyGone (MonGone)** are documented in this file.
 
 ---
 
-## [2.0.0-meow] — 2026-12-24 (`theme/meow-cat-v2` branch)
+## [1.3.0-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Theme v2)
 
 ### Added
+- **Release APK Siap Download**: `MoneyGone-Meow-v1.3.0-meow-android.apk` (berbasis fitur lengkap v1.3.0 dengan `versionCode 5`, OAuth-compatible `com.mongone.app`).
 - **Meow / Cat Theme v2 Reskin**:
   - **Meow Warm (Light Mode)**: Warm cream canvas (`#FFF8EE`), ivory cards (`#FFFFFF`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach `#FDEBD8`, Butter `#FDF3D0`, Sage Mint `#E1F2E4`, Sky Mist `#E2EFF8`, Blush `#F3E7F2`), and subtle SVG paw-print watermark (`PawWatermark`).
   - **Meow Cocoa (Dark Mode)**: Warm Deep Cocoa (`#1B1615`) and Roasted Mocha (`#251F1E`) surfaces with low-opacity warm tints and WCAG AA coral/mint/butter accents — zero cold blue-navy or harsh black.

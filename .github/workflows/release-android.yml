@@ -113,12 +113,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
+            printf '## MoneyGone Meow Edition %s\n\n### Ready-to-Install Android APK\n- **Asset**: `%s` (%s MB)\n- **Variant**: `%s`\n- **SHA-256**: `%s`\n- **Branch**: `theme/meow-cat-v2` (Theme v2 Cat Reskin on v1.3.0 feature base)\n' \
+              "$TAG" "$APK" "$SIZE_MB" "${{ steps.meta.outputs.variant }}" "$SHA" > release-notes.md
             gh release create "$TAG" "$APK" \
               --title "MoneyGone Meow ${TAG}" \
-              --notes "## MoneyGone Meow Edition ${TAG}
-
-          ### Ready-to-Install Android APK
-          - **Asset**: \`${APK}\` (${SIZE_MB} MB)
-          - **Variant**: \`${{ steps.meta.outputs.variant }}\`
-          - **SHA-256**: \`${SHA}\`"
+              --notes-file release-notes.md
           fi

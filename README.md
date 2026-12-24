@@ -7,6 +7,7 @@
 **Local-first Android personal finance tracker reskinned with warm hand-drawn cat illustrations, pastel category timelines, and die-cut Dark Mode stickers — zero backend, zero subscription, full data ownership.**
 
 [![Edition](https://img.shields.io/badge/Edition-Theme%20v2%20Meow-F0C48B?style=flat-square&labelColor=3E3233)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Download%20APK-v1.3.0--meow-B84D42?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0-meow/MoneyGone-Meow-v1.3.0-meow-android.apk)
 [![Branch](https://img.shields.io/badge/Branch-theme%2Fmeow--cat--v2-3D7A5A?style=flat-square)](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](app.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
@@ -14,6 +15,17 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 
 </div>
+
+---
+
+## Download APK (Siap Install — Android 7.0+)
+
+| Edisi | Versi / Tag | Branch | Package ID | Direct Download APK |
+| :--- | :--- | :--- | :--- | :--- |
+| **MonGone Meow (Theme v2)** | [`v1.3.0-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.0-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0-meow/MoneyGone-Meow-v1.3.0-meow-android.apk) |
+| **MonGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | `main` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
+
+> **Catatan Instalasi:** Kedua APK default memakai package ID `com.mongone.app` agar **Google Sign-In, Drive Backup, Google Sheets Export, dan Notification Listener** langsung berfungsi tanpa rekonfigurasi OAuth. Menginstall edisi Meow di atas edisi Retro v1.3.0 akan melakukan upgrade in-place (`versionCode 5 > 4`) tanpa menghapus database SQLite lokal Anda. Untuk install berdampingan (*side-by-side*), lihat opsi `APP_VARIANT=meow-standalone` di bawah.
 
 ---
 

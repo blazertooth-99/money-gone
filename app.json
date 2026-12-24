@@ -3,7 +3,7 @@
     "name": "MonGone Meow",
     "slug": "mongone-meow",
     "scheme": "mongone",
-    "version": "2.0.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/meow-app-icon.png",
