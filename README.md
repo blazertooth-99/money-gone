@@ -18,14 +18,55 @@
 
 ---
 
-## Download APK (Siap Install — Android 7.0+)
+## Download APK (Ready to Install — Android 7.0+)
 
-| Edisi | Versi / Tag | Branch | Package ID | Direct Download APK |
+| Edition | Version / Tag | Branch | Package ID | Direct Download APK |
 | :--- | :--- | :--- | :--- | :--- |
-| **MonGone Meow (Theme v2)** | [`v1.3.2-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.2-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.2-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) |
-| **MonGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | `main` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
+| **MonGone Meow (Theme v2)** | [`v1.3.2-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.2-meow) | [`theme/meow-cat-v2`](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2) | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.2-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.2-meow/MoneyGone-Meow-v1.3.2-meow-android.apk) |
+| **MonGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | [`main`](https://github.com/blazertooth-99/money-gone/tree/main) | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
 
-> **Catatan Instalasi:** Kedua APK default memakai package ID `com.mongone.app` agar **Google Sign-In, Drive Backup, Google Sheets Export, dan Notification Listener** langsung berfungsi tanpa rekonfigurasi OAuth. Menginstall edisi Meow (`v1.3.2-meow`, `versionCode 6`) di atas versi sebelumnya akan melakukan upgrade in-place tanpa menghapus database SQLite lokal Anda. Untuk install berdampingan (*side-by-side*), lihat opsi `APP_VARIANT=meow-standalone` di bawah.
+> **Installation Note:** Both default APKs share the `com.mongone.app` package ID so **Google Sign-In, Drive Backup, Google Sheets Export, and Notification Listener** work out of the box without re-registering OAuth credentials. Installing Meow Edition (`v1.3.2-meow`, `versionCode 6`) over any previous version performs an in-place upgrade while preserving your local SQLite ledger. For side-by-side installation alongside Retro Edition, see the `APP_VARIANT=meow-standalone` build option below.
+
+---
+
+## App Preview
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/meow-pink-splash.jpg" alt="Animated Cat Splash Screen (Meow Pink)" width="210" />
+      <br />
+      <strong>Splash Screen</strong>
+      <br />
+      <sub>Custom cat wordmark on Meow Pink</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/meow-pink-dashboard.jpg" alt="Dashboard with Reactive Balance Cats (Meow Pink)" width="210" />
+      <br />
+      <strong>Dashboard · Meow Pink</strong>
+      <br />
+      <sub>Reactive crying/smiling balance cats &amp; pastel cards</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/meow-pink-datepicker.jpg" alt="Catat Transaction & Date Picker Modal" width="210" />
+      <br />
+      <strong>Catat &amp; Date Picker</strong>
+      <br />
+      <sub>Peeking corner cat &amp; botanical sage CTA</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/meow-dark-settings.jpg" alt="Settings & 2-Tier Theme Picker (Meow Cocoa Dark)" width="210" />
+      <br />
+      <strong>Settings · Meow Cocoa</strong>
+      <br />
+      <sub>2-tier comfy theme picker &amp; die-cut Dark Mode</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
 
 ---
 
@@ -239,20 +280,6 @@ APP_VARIANT=meow-standalone npx expo prebuild --platform android --clean --no-in
 $env:APP_VARIANT="meow-standalone"; npx expo prebuild --platform android --clean --no-install
 cd android && ./gradlew assembleRelease
 ```
-
----
-
-## Screenshots (Placeholder)
-
-> Place captured device screenshots under `docs/screenshots/` to populate this gallery.
-
-| Screen | Meow Light (`Meow Warm`) | Meow Dark (`Meow Cocoa`) |
-| :--- | :--- | :--- |
-| **Dashboard** | `docs/screenshots/meow-light-dashboard.png` | `docs/screenshots/meow-dark-dashboard.png` |
-| **Riwayat (Timeline & Calendar)** | `docs/screenshots/meow-light-riwayat.png` | `docs/screenshots/meow-dark-riwayat.png` |
-| **Catat & DatePicker** | `docs/screenshots/meow-light-catat.png` | `docs/screenshots/meow-dark-catat.png` |
-| **Grafik & Rekap** | `docs/screenshots/meow-light-grafik.png` | `docs/screenshots/meow-dark-grafik.png` |
-| **Pengaturan & Delete Dialog** | `docs/screenshots/meow-light-settings.png` | `docs/screenshots/meow-dark-settings.png` |
 
 ---
 
