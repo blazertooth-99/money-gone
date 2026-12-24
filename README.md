@@ -14,6 +14,8 @@
 [![React Native](https://img.shields.io/badge/React%20Native-0.79.6-61DAFB?style=flat-square&logo=react&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 
+[Download Meow APK (v1.3.3-meow)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.3-meow/MoneyGone-Meow-v1.3.3-meow-android.apk) · [Google Auth & API Setup](#google-account-drive--sheets-api-setup) · [All Releases](https://github.com/blazertooth-99/money-gone/releases) · [Contributors](#contributors)
+
 </div>
 
 ---
@@ -220,6 +222,80 @@ Configured via [`app.config.js`](app.config.js):
 
 ---
 
+## Google Account, Drive & Sheets API Setup
+
+Because **MonGone Meow** is a **100% local-first, serverless** open-source app distributed as a sideloaded APK (not via Google Play), connecting a Google Account for **Google Drive Backup** and **Google Sheets Export** requires registering an Android OAuth 2.0 Client in your own **Google Cloud Console** project for package **`com.mongone.app`**.
+
+> **Note:** All offline features (SQLite ledger, Manual/Voice/OCR input, Notification Auto-Capture, Analytics, and local `.xlsx` export) work immediately without Google setup. Complete the steps below only if you want **Google Drive Backup** and **Google Sheets Export**.
+
+### Step 1: Create a Google Cloud Project
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and sign in with your Google Account.
+2. Click the project selector in the top bar → **New Project**.
+3. Enter a project name (e.g., `MonGone Personal`) and click **Create**, then select the newly created project.
+
+### Step 2: Enable Google Drive API & Google Sheets API
+1. In the left navigation menu, go to **APIs & Services → Library**.
+2. Search for **`Google Drive API`**, open it, and click **Enable**.
+3. Return to **Library**, search for **`Google Sheets API`**, open it, and click **Enable**.
+
+### Step 3: Configure OAuth Consent Screen & Scopes
+1. Go to **Google Auth Platform → Overview** (or **APIs & Services → OAuth consent screen**).
+2. Click **Get Started** / **Create**, and fill in:
+   - **App name**: `MonGone`
+   - **User support email**: your Gmail address
+   - **Audience / User Type**: **External**
+   - **Developer contact information**: your Gmail address
+3. Open **Data Access → Add or Remove Scopes**, then add these two minimal scopes:
+   - `https://www.googleapis.com/auth/drive.file` *(access only files created by MonGone)*
+   - `https://www.googleapis.com/auth/spreadsheets` *(create and write exported spreadsheets)*
+4. Save the scopes.
+5. Open **Audience → Test users → Add users**, and add the exact Gmail address(es) you will use to sign in on MonGone.
+   > **Why this matters:** While your OAuth app stays in **Testing** mode (no Google verification review required for personal use), only accounts listed under **Test users** can sign in. Skipping this step causes `Error 403: access_denied`.
+
+### Step 4: Get the Android SHA-1 Certificate Fingerprint
+Google Sign-In validates both the Android **Package Name** (`com.mongone.app`) and the **SHA-1 signing certificate** of the APK installed on your device.
+
+- **Option A — From a downloaded GitHub Release APK:**
+  ```bash
+  keytool -printcert -jarfile MoneyGone-Meow-v1.3.3-meow-android.apk | grep SHA1
+  # Windows PowerShell:
+  keytool -printcert -jarfile MoneyGone-Meow-v1.3.3-meow-android.apk | Select-String "SHA1"
+  ```
+- **Option B — From your local Android build (`debug.keystore`):**
+  ```bash
+  keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android
+  ```
+  *(Or run `cd android && ./gradlew signingReport` and copy the `SHA1` value under `Variant: release`.)*
+
+### Step 5: Create the Android OAuth 2.0 Client ID (`com.mongone.app`)
+1. Go to **Google Auth Platform → Clients** (or **APIs & Services → Credentials → Create Credentials → OAuth client ID**).
+2. Set **Application type** to **Android**.
+3. Fill in the required fields:
+   - **Name**: `MonGone Android`
+   - **Package name**: `com.mongone.app` *(exact match required; if building the side-by-side standalone variant `APP_VARIANT=meow-standalone`, register `com.mongone.app.meow` instead or in addition)*
+   - **SHA-1 certificate fingerprint**: paste the `SHA1` fingerprint obtained in Step 4.
+4. Click **Create**.
+5. *(Optional)* If you build from source and want an OAuth ID token alongside access tokens, create a **Web application** OAuth Client ID and add it to `.env` before building:
+   ```env
+   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
+   ```
+
+### Step 6: Connect Your Google Account in MonGone Meow
+1. Wait **2–5 minutes** for Google Cloud Console changes to propagate.
+2. Open **MonGone Meow** on your Android device → go to **Atur** (*Pengaturan*) → **Google Account & Backup Drive**.
+3. Tap **Hubungkan Akun Google**, select the Gmail account added in Step 3, and approve the `Google Drive` and `Google Sheets` permissions.
+4. Once connected, you can immediately use **Backup Manual ke Google Drive (.db + Nota)** and **Export → Google Sheets**.
+
+#### Troubleshooting Common Google Sign-In Errors
+| Error | Cause | Fix |
+| :--- | :--- | :--- |
+| **`DEVELOPER_ERROR (10)`** | Package name or SHA-1 fingerprint in Google Cloud Console does not match the installed APK. | Re-check Step 4 & Step 5: ensure package is `com.mongone.app` (or `com.mongone.app.meow` for standalone) and the exact SHA-1 of the installed APK is registered. |
+| **`Error 403: access_denied`** | Signing in with a Gmail account not listed under OAuth Test Users. | Add your Gmail under **Google Auth Platform → Audience → Test users** (Step 3). |
+| **`403 API has not been used / disabled`** | Drive API or Sheets API is not enabled on the active project. | Enable both **Google Drive API** and **Google Sheets API** in Step 2. |
+| **`401 Unauthorized` / Session Expired** | Cached OAuth token expired or was revoked. | Tap **Reconnect Google** in Settings — local SQLite data and selected filters are preserved. |
+
+---
+
 ## Project Structure
 
 ```text
@@ -299,3 +375,18 @@ cd android && ./gradlew assembleRelease
 - **Known Limitations**: Side-by-side installation (`APP_VARIANT=meow-standalone`) requires registering `com.mongone.app.meow` + `SHA-1` in Google Cloud Console before Google Drive/Sheets OAuth will succeed.
 - **Visual Inspiration**: Cozy cat bookkeeping aesthetic inspired by warm hand-drawn pastel ledger designs.
 - **Assets**: Custom hand-drawn cat expression pack provided by the project owner (`@blazertooth-99`).
+
+---
+
+## Contributors
+
+| Contributor | Role | Links |
+| :--- | :--- | :--- |
+| **Lancea** (`@blazertooth-99`) | Creator, Lead Developer & Maintainer | [GitHub](https://github.com/blazertooth-99) |
+| **Google Gemini (Antigravity)** | AI Pair Programmer — Debugging, Architecture, Docs & Release Engineering | [Google DeepMind](https://deepmind.google/technologies/gemini/) |
+
+---
+
+<div align="center">
+  <sub>Built with React Native, Expo, Kotlin, SQLite, and a little help from Gemini — designed for speed, privacy, and zero friction.</sub>
+</div>
