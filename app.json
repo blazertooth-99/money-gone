@@ -3,7 +3,7 @@
     "name": "MonGone Meow",
     "slug": "mongone-meow",
     "scheme": "mongone",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/meow-app-icon.png",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.mongone.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "icon": "./assets/meow-app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/meow-adaptive-icon.png",

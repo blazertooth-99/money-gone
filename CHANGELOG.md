@@ -4,6 +4,16 @@ All notable changes to **MoneyGone (MonGone)** are documented in this file.
 
 ---
 
+## [1.3.3-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Theme v2)
+
+### Added
+- **About MoneyGone Meow Menu & Pop-up Dialog (`Pengaturan`):**
+  - Added a dedicated `About MoneyGone Meow` card at the bottom of the Settings tab featuring the custom straw-hat `?` cat icon (`cat_about_hat`).
+  - Added `AboutDialog` center pop-up modal with an overlapping top-center circular heart-eyes cat avatar (`cat_about_love`), soft circular Close (`×`) button at top-right (48dp+ hit target, backdrop & hardware Back dismissal), dynamic version readout (`v 1.3.3`), developer credit (`Developed by Lancea (blazertooth-99)`), and direct GitHub profile link button.
+  - Published standalone Android Release APK `MoneyGone-Meow-v1.3.3-meow-android.apk` (`version 1.3.3`, `versionCode 7`).
+
+---
+
 ## [1.3.2-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Hotfix & Optimization)
 
 ### Fixed

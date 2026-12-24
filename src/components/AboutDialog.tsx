@@ -39,7 +39,7 @@ export const AboutDialog = memo(function AboutDialog({
   onClose,
 }: AboutDialogProps) {
   const { colors, isDark, resolvedTheme } = useAppTheme();
-  const appVersion = Constants.expoConfig?.version ?? "1.3.2";
+  const appVersion = Constants.expoConfig?.version ?? "1.3.3";
 
   const avatarBg = isDark
     ? colors.surfaceSecondary
