@@ -4,19 +4,25 @@ All notable changes to **MoneyGone (MonGone)** are documented in this file.
 
 ---
 
-## [1.3.0-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Theme v2)
+## [1.3.1-meow] — 2026-12-24 (`theme/meow-cat-v2` branch · Theme v2)
 
 ### Added
-- **Release APK Siap Download**: `MoneyGone-Meow-v1.3.0-meow-android.apk` (berbasis fitur lengkap v1.3.0 dengan `versionCode 5`, OAuth-compatible `com.mongone.app`).
-- **2nd Light Theme — "Blushing Peonies" (Meow Pink)**:
+- **Release APK Siap Download**: `MoneyGone-Meow-v1.3.1-meow-android.apk` (berbasis fitur lengkap v1.3.0, `versionName 1.3.0` / `versionCode 5` tetap terkunci, OAuth-compatible `com.mongone.app`).
+- **Redesigned Cat-Themed Wordmark (`MeowBrandWordmark`)**:
+  - Menggantikan logo collegiate/baseball lama di **Splash Screen** (`MonGone` → `MoneyGone` + pita ilustrasi `MEOW EDITION`) dan **Dashboard Header** (`MonGone` dengan kepala kucing `'M'`, telinga, cakar mini, & ekor meliuk di `'e'`).
+  - Adaptif penuh untuk 3 tema (`Meow Warm`, `Meow Pink`, dan `Meow Cocoa` dengan warm die-cut sticker outline).
+- **Upgraded Dashboard Crying & Smiling Balance Mascot (`BalanceMoodCat`)**:
+  - Saldo **minus (merah)** pada kartu Bulan & Tahun menampilkan kucing menangis (`cat_worried_flat`) dengan animasi tetesan air mata pastel & getar lembut.
+  - Saldo **positif (plus)** pada kartu Bulan & Tahun menampilkan kucing ceria tersenyum (`cat_cheerful_calico`) dengan animasi bounce & kilau bintang.
+- **2nd Light Theme — "Meow Pink" (Blushing Peonies Palette)**:
   - Custom Uniwind `@variant pink` + `PINK_PALETTE` built around `#FCEEED` (Blush Petal), `#F7C6C2` (Soft Peony), `#F7A49E` (Coral Peony), `#D9D7C2` (Muted Sage Cream), and `#948D71` (Olive Stem) with WCAG AA espresso-plum ink (`#3E3031`) and botanical sage/rose-terracotta financial semantics.
   - Backward-compatible persistence (`mongone-theme.json` stores `{ preference, lightVariant }`; legacy configs default cleanly to `warm`).
 - **Redesigned Comfy Theme Picker (`Pengaturan`)**:
-  - Two-tier layout: minimalist mode pill (`Terang` · `Gelap` · `Sistem`) + two symmetric mini-swatch palette cards (`Meow Warm` & `Blushing Peonies`) + dynamic status badge (`Meow Warm`, `Blushing Peonies`, `Meow Cocoa`, `Sistem · ...`).
+  - Two-tier layout: minimalist mode pill (`Terang` · `Gelap` · `Sistem`) + two symmetric mini-swatch palette cards (`Meow Warm` & `Meow Pink`) + dynamic status badge (`Meow Warm`, `Meow Pink`, `Meow Cocoa`, `Sistem · ...`).
 - **Additional Cat Ornaments (All 3 Themes)**:
   - `Riwayat` Calendar View: soft bottom-right `cat_wink_calico` background watermark (`0.13` Light / `0.11` Dark) with opaque cell backing preserving full numeral & dot contrast.
   - `Catat Transaksi`: reactive peeking cat (`cat_peeking_grey` / `cat_starry_yellow`) on the top-right lip of `NOMINAL (IDR)`.
-  - `Grafik & Rekap`: reactive cashflow-mood peeking cat (`getBalanceMoodCat`) perched on the top-right edge of the `ARUS KAS` card.
+  - `Grafik & Rekap`: reactive cashflow-mood peeking cat (`BalanceMoodCat`) perched on the top-right edge of the `ARUS KAS` card.
 - **Meow / Cat Theme v2 Reskin**:
   - **Meow Warm (Light Mode)**: Warm cream canvas (`#FFF8EE`), ivory cards (`#FFFFFF`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach `#FDEBD8`, Butter `#FDF3D0`, Sage Mint `#E1F2E4`, Sky Mist `#E2EFF8`, Blush `#F3E7F2`), and subtle SVG paw-print watermark (`PawWatermark`).
   - **Meow Cocoa (Dark Mode)**: Warm Deep Cocoa (`#1B1615`) and Roasted Mocha (`#251F1E`) surfaces with low-opacity warm tints and WCAG AA coral/mint/butter accents — zero cold blue-navy or harsh black.

@@ -26,8 +26,9 @@ import {
   type YearlySummary,
 } from "@/db";
 import { ingestPendingNotifications } from "@/services/notificationIngest";
-import { getBalanceMoodCat } from "@/constants/catAssets";
+import { BalanceMoodCat } from "@/components/BalanceMoodCat";
 import { CatSticker } from "@/components/CatSticker";
+import { MeowHeaderLogo } from "@/components/MeowBrandWordmark";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { PawWatermark } from "@/components/PawWatermark";
 import { TransactionCard } from "@/components/TransactionCard";
@@ -106,13 +107,12 @@ export default function DashboardScreen() {
     }
   };
 
-  const monthMoodCat = getBalanceMoodCat(summary.netBalance);
-  const yearMoodCat =
-    yearlySummary.netBalance > 0
-      ? "cat_smug_yellow"
-      : yearlySummary.netBalance < 0
-        ? "cat_sad_cream"
-        : "cat_calm_white";
+  const yearBadgeBg =
+    yearlySummary.netBalance < 0
+      ? colors.expenseSoft
+      : yearlySummary.netBalance > 0
+        ? colors.incomeSoft
+        : colors.tints.butter;
 
   return (
     <SafeAreaView
@@ -135,19 +135,11 @@ export default function DashboardScreen() {
         {/* Top Brand + Tappable Month/Year Pill */}
         <View className="mt-3 flex-row items-center justify-between">
           <View className="flex-1 pr-2">
-            <View className="flex-row items-center">
-              <CatSticker
-                name="cat_wink_calico"
-                size={32}
-                style={{ marginRight: 7 }}
-                accessibilityLabel="MonGone Meow"
-              />
-              <Text className="text-xl font-extrabold tracking-tight text-foreground">
-                Mon
-                <Text style={{ color: colors.accent }}>Gone</Text>
-              </Text>
-            </View>
-            <Text className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+            <MeowHeaderLogo height={30} />
+            <Text
+              className="mt-0.5 text-[11px] font-medium text-muted-foreground"
+              numberOfLines={1}
+            >
               Catatan Keuangan · Meow Edition
             </Text>
           </View>
@@ -187,7 +179,7 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Monthly Balance Summary Card with Reactive Peeking Cat */}
+        {/* Monthly Balance Summary Card with Expressive Crying / Smiling Peeking Cat */}
         <Animated.View
           entering={FadeInDown.duration(200)}
           style={{ marginTop: 22, paddingTop: 18 }}
@@ -196,16 +188,12 @@ export default function DashboardScreen() {
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: -8,
-              right: 18,
+              top: -12,
+              right: 12,
               zIndex: 10,
             }}
           >
-            <CatSticker
-              name={monthMoodCat}
-              size={60}
-              animate={summary.netBalance > 0 ? "bob" : "none"}
-            />
+            <BalanceMoodCat netBalance={summary.netBalance} size={64} />
           </View>
 
           <Card className="rounded-[26px] p-5 shadow-none">
@@ -296,12 +284,21 @@ export default function DashboardScreen() {
           >
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center">
-                <CatSticker
-                  name={yearMoodCat}
-                  size={24}
-                  badgeTint="butter"
-                  style={{ marginRight: 8 }}
-                />
+                <View
+                  className="mr-2.5 items-center justify-center rounded-2xl border"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    backgroundColor: yearBadgeBg,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <BalanceMoodCat
+                    netBalance={yearlySummary.netBalance}
+                    size={30}
+                    compact
+                  />
+                </View>
                 <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                   Saldo Bersih Tahun {activeYear}
                 </Text>

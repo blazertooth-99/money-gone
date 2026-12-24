@@ -22,7 +22,8 @@ import {
   type TransactionRow,
   type YearlySummary,
 } from "@/db";
-import { getBalanceMoodCat, getCategoryCatMeta } from "@/constants/catAssets";
+import { getCategoryCatMeta } from "@/constants/catAssets";
+import { BalanceMoodCat } from "@/components/BalanceMoodCat";
 import { CatSticker } from "@/components/CatSticker";
 import { MonthYearPickerModal } from "@/components/MonthYearPickerModal";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -324,15 +325,15 @@ export default function AnalyticsScreen() {
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: -22,
-              right: 14,
+              top: -24,
+              right: 10,
               zIndex: 10,
             }}
           >
-            <CatSticker
-              name={getBalanceMoodCat(activeSummary.netBalance)}
+            <BalanceMoodCat
+              netBalance={activeSummary.netBalance}
               size={46}
-              animate="bob"
+              compact
             />
           </View>
           <Card className="p-4 shadow-none">

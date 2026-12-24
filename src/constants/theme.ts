@@ -60,8 +60,8 @@ export const LIGHT_THEME_OPTIONS: ReadonlyArray<{
   },
   {
     id: "pink",
-    name: "Blushing Peonies",
-    subtitle: "Petal pink & sage lembut",
+    name: "Meow Pink",
+    subtitle: "Petal pink & sage",
     swatches: ["#FCEEED", "#F7C6C2", "#948D71"],
   },
 ];

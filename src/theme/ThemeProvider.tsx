@@ -116,11 +116,11 @@ function getThemeDisplayLabel(
 ): string {
   if (preference === "system") {
     if (resolvedTheme === "dark") return "Sistem · Cocoa";
-    if (resolvedTheme === "pink") return "Sistem · Peonies";
+    if (resolvedTheme === "pink") return "Sistem · Pink";
     return "Sistem · Warm";
   }
   if (resolvedTheme === "dark") return "Meow Cocoa";
-  if (resolvedTheme === "pink") return "Blushing Peonies";
+  if (resolvedTheme === "pink") return "Meow Pink";
   return "Meow Warm";
 }
 

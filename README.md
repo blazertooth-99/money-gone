@@ -7,7 +7,7 @@
 **Local-first Android personal finance tracker reskinned with warm hand-drawn cat illustrations, pastel category timelines, and die-cut Dark Mode stickers — zero backend, zero subscription, full data ownership.**
 
 [![Edition](https://img.shields.io/badge/Edition-Theme%20v2%20Meow-F0C48B?style=flat-square&labelColor=3E3233)](CHANGELOG.md)
-[![Release](https://img.shields.io/badge/Download%20APK-v1.3.0--meow-B84D42?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0-meow/MoneyGone-Meow-v1.3.0-meow-android.apk)
+[![Release](https://img.shields.io/badge/Download%20APK-v1.3.1--meow-B84D42?style=flat-square&logo=android&logoColor=white)](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.1-meow/MoneyGone-Meow-v1.3.1-meow-android.apk)
 [![Branch](https://img.shields.io/badge/Branch-theme%2Fmeow--cat--v2-3D7A5A?style=flat-square)](https://github.com/blazertooth-99/money-gone/tree/theme/meow-cat-v2)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](app.json)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2053-000020?style=flat-square&logo=expo&logoColor=white)](package.json)
@@ -22,7 +22,7 @@
 
 | Edisi | Versi / Tag | Branch | Package ID | Direct Download APK |
 | :--- | :--- | :--- | :--- | :--- |
-| **MonGone Meow (Theme v2)** | [`v1.3.0-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.0-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0-meow/MoneyGone-Meow-v1.3.0-meow-android.apk) |
+| **MonGone Meow (Theme v2)** | [`v1.3.1-meow`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.1-meow) | `theme/meow-cat-v2` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-Meow-v1.3.1-meow-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.1-meow/MoneyGone-Meow-v1.3.1-meow-android.apk) |
 | **MonGone Retro (Theme v1)** | [`v1.3.0`](https://github.com/blazertooth-99/money-gone/releases/tag/v1.3.0) | `main` | `com.mongone.app` *(OAuth-ready)* | [**Download `MoneyGone-v1.3.0-android.apk`**](https://github.com/blazertooth-99/money-gone/releases/download/v1.3.0/MoneyGone-v1.3.0-android.apk) |
 
 > **Catatan Instalasi:** Kedua APK default memakai package ID `com.mongone.app` agar **Google Sign-In, Drive Backup, Google Sheets Export, dan Notification Listener** langsung berfungsi tanpa rekonfigurasi OAuth. Menginstall edisi Meow di atas edisi Retro v1.3.0 akan melakukan upgrade in-place (`versionCode 5 > 4`) tanpa menghapus database SQLite lokal Anda. Untuk install berdampingan (*side-by-side*), lihat opsi `APP_VARIANT=meow-standalone` di bawah.
@@ -35,8 +35,9 @@
 
 - **Strict Feature Freeze**: Zero changes to SQLite/Drizzle schema, transaction integer math, Indonesian voice parser, high-res tiled OCR + non-receipt guard, Kotlin `NotificationListenerService`, Share Intent bypass, Google Drive Backup, or `.xlsx` / Google Sheets export.
 - **Cozy Pastel Light Mode (`Meow Warm`)**: Warm cream paper (`#FFF8EE`), espresso ink (`#3E3233`), category-tinted pastel pill cards (Peach, Butter, Sage Mint, Sky Mist, Blush), vertical date timelines, reactive peeking cats perched on cards/modals, and a floating pill bottom navigation bar.
-- **2nd Light Theme — `Blushing Peonies` (Meow Pink)**: Romantic botanical petal-pink canvas (`#FCEEED`), soft peony highlights (`#F7C6C2`), coral peony accents (`#F7A49E`), muted sage cream surfaces (`#D9D7C2`), and olive stem organic accents (`#948D71`), paired with WCAG AA espresso-plum ink (`#3E3031`) so tabular Rupiah figures and calendars stay razor-sharp.
-- **Comfy 2-Tier Theme Picker (`Pengaturan`)**: Clean segmented mode control (`Terang` · `Gelap` · `Sistem`) stacked above two symmetric mini-swatch palette cards (`Meow Warm` & `Blushing Peonies`) with a dynamic active-theme badge and 1-tap switching.
+- **2nd Light Theme — `Meow Pink` (Blushing Peonies Palette)**: Romantic botanical petal-pink canvas (`#FCEEED`), soft peony highlights (`#F7C6C2`), coral peony accents (`#F7A49E`), muted sage cream surfaces (`#D9D7C2`), and olive stem organic accents (`#948D71`), paired with WCAG AA espresso-plum ink (`#3E3031`) so tabular Rupiah figures and calendars stay razor-sharp.
+- **Redesigned Cat-Themed Wordmark (`MonGone` & `MoneyGone`)**: Replaces the legacy collegiate/baseball lettering with a theme-reactive hand-drawn cat SVG wordmark (`MeowBrandWordmark.tsx`) featuring a cat-head `'M'` emblem, ears, paw motif, curled tail on `'e'`, peeking mascot, and illustrated `MEOW EDITION` splash ribbon (with warm die-cut stroke in Dark Mode).
+- **Comfy 2-Tier Theme Picker (`Pengaturan`)**: Clean segmented mode control (`Terang` · `Gelap` · `Sistem`) stacked above two symmetric mini-swatch palette cards (`Meow Warm` & `Meow Pink`) with a dynamic active-theme badge and 1-tap switching.
 - **Harmonic Espresso Dark Mode (`Meow Cocoa`)**: Avoids harsh pure black or cold blue-navy in favor of warm **Deep Cocoa (`#1B1615`)** and **Roasted Mocha (`#251F1E`)** surfaces paired with custom **die-cut warm-cream (`#FFF6E9`) sticker variants** for every cat asset so dark-brown hand-drawn outlines, whiskers, `?` marks, and swirls remain razor-sharp.
 
 ---
@@ -59,7 +60,7 @@
 
 ### 3. Settings, Drafts Inbox, Backup, & Storage Hygiene
 - **Draf Notifikasi (`/drafts`, accessible from Pengaturan)**: Live pending draft count badge on the Settings tab, `Possible Internal Transfer` badge, one-tap `Konfirmasi` / `Abaikan` (`IGNORED` excluded from Dashboard/Export).
-- **Theme Switcher (2-Tier Comfy Picker)**: Persisted mode (`Terang`, `Gelap`, `Sistem`) + light palette selector (**`Meow Warm`** & **`Blushing Peonies`**) with mini color swatches, dynamic status badge, and backward-compatible migration in `mongone-theme.json`.
+- **Theme Switcher (2-Tier Comfy Picker)**: Persisted mode (`Terang`, `Gelap`, `Sistem`) + light palette selector (**`Meow Warm`** & **`Meow Pink`**) with mini color swatches, dynamic status badge, and backward-compatible migration in `mongone-theme.json`.
 - **Export & Manual Backup**: Monthly/yearly confirmed ledger export to local `.xlsx` (SheetJS) or **Google Sheets API v4**, plus manual Google Drive backup (`.db` + compressed receipts) with automatic silent OAuth token refresh on `401`.
 - **Receipt Storage Hygiene**: Compressed `1280px` JPEG `0.8` archive under `YYYY-MM/NOTA_YYYYMMDD_HHmmss.jpg` and **Purge Receipt Photos > 1 Year** (queries both SQLite `transaction_date < cutoff` and filesystem filenames without touching numeric ledger rows).
 
@@ -113,7 +114,7 @@ flowchart LR
 
 ### Color Tokens (WCAG AA Contrast Verified)
 
-| Semantic Token | Meow Light (`Meow Warm`) | Meow Pink (`Blushing Peonies`) | Meow Dark (`Meow Cocoa`) | Role |
+| Semantic Token | Meow Light (`Meow Warm`) | Meow Pink *(Blushing Peonies)* | Meow Dark (`Meow Cocoa`) | Role |
 | :--- | :--- | :--- | :--- | :--- |
 | `bg` / `--color-background` | `#FFF8EE` | `#FCEEED` *(Blush Petal)* | `#1B1615` | Main canvas |
 | `surface` / `--color-surface` | `#FAF5EB` | `#ECEAD9` | `#251F1E` | Secondary surface / segmented track |
@@ -129,7 +130,7 @@ flowchart LR
 | `warning` / `warningSoft` | `#C98A2C` / `#FDF3D0` | `#9E7338` / `#F5EBD8` | `#ECC06A` / `#322B1E` | Admin fees, drafts badge |
 | Category Tints (`peach` / `butter` / `mint` / `sky` / `blush`) | `#FDEBD8` · `#FDF3D0` · `#E1F2E4` · `#E2EFF8` · `#F3E7F2` | `#F7C6C2` · `#EAE6D3` · `#D9D7C2` · `#EFE2E4` · `#FBD8D5` | `#352721` · `#322B1E` · `#1F2D26` · `#1E2933` · `#312227` | Soft tinted transaction pill cards & category badges |
 
-#### Blushing Peonies Core Palette Breakdown (5 Primary HEX)
+#### Meow Pink Core Palette Breakdown (5 Primary HEX — Blushing Peonies)
 | Swatch | HEX | Name | Primary Usage |
 | :--- | :--- | :--- | :--- |
 | Blush Petal | `#fceeed` | Blush Petal | Screen canvas, splash background, selected pill text |
@@ -149,10 +150,11 @@ flowchart LR
 | Surface / State | Cat Expression | Behavior / Meaning |
 | :--- | :--- | :--- |
 | **Floating Bottom Nav** (`Dashboard` / `Riwayat` / `Catat` / `Grafik` / `Atur`) | `cat_calm_white`→`cat_wink_calico`, `cat_peeking_grey`→`cat_cheerful_calico`, `cat_wink_white`→`cat_sparkle_white`, `cat_thinking_orange`→`cat_starry_yellow`, `cat_sleepy_orange`→`cat_blush_yellow` | Expression swaps & soft pastel pill highlights on active tab |
-| **Dashboard Monthly Balance** (Peeking Mascot) | `cat_starry_yellow` (> 0) · `cat_calm_white` (= 0) · `cat_worried_flat` (< 0) | Reactive mood perched on top edge of balance card |
+| **Splash & Dashboard Wordmark** | `MeowBrandWordmark` (`MonGone` / `MoneyGone`) + `cat_wink_calico` | Hand-drawn cat-head `'M'`, ears, paw print, curled `'e'` tail, `MEOW EDITION` ribbon, 3-theme color adaptation + Dark Mode die-cut stroke |
+| **Dashboard Monthly & Yearly Balance** | `BalanceMoodCat`: `cat_worried_flat` + animated teardrops (< 0) · `cat_cheerful_calico` + twinkling sparkles (> 0) · `cat_calm_white` (= 0) | Expressive crying cat with falling pastel teardrops when minus (red); beaming smiling cat with sparkles when plus |
 | **Riwayat Calendar Background** | `cat_wink_calico` (bottom-right, `0.13` Light / `0.11` Dark opacity) | Clipped behind grid; opaque cell backing preserves date numerals, dots, & selected ring |
 | **Catat `NOMINAL (IDR)` Peeking Cat** | `cat_peeking_grey` (Expense) · `cat_starry_yellow` (Income) | Non-blocking peeking mascot on top-right lip below `Pemasukan` |
-| **Grafik `ARUS KAS` Peeking Cat** | `cat_starry_yellow` (> 0) · `cat_calm_white` (= 0) · `cat_worried_flat` (< 0) | Reactive cashflow mood perched on top-right edge below `Per Tahun` |
+| **Grafik `ARUS KAS` Peeking Cat** | `BalanceMoodCat`: crying teardrops (< 0) · smiling sparkles (> 0) · calm (= 0) | Reactive cashflow mood perched on top-right edge below `Per Tahun` |
 | **DatePicker & Month/Year Modals** | `cat_wink_white` / `cat_question_grey` | Corner peeking sticker clear of `< >` and calendar taps |
 | **Catat Form Type Switch** | `cat_sad_cream` (Pengeluaran) · `cat_love_yellow` (Pemasukan) | Instant visual polarity cue |
 | **OCR Loading / Rejected / Ambiguous** | `cat_question_grey` (wobble) · `cat_sideeye_grey` · `cat_nervous_calico` | Reduced-motion aware feedback |
@@ -255,7 +257,7 @@ cd android && ./gradlew assembleRelease
 ---
 
 ## QA & Device Verification Checklist
-- [ ] Switch `Terang` (`Meow Warm` & `Blushing Peonies`) / `Gelap` (`Meow Cocoa`) / `Sistem` in **Pengaturan** and verify 2-tier swatch cards, dynamic badge, and die-cut cat outlines on `#1B1615`.
+- [ ] Switch `Terang` (`Meow Warm` & `Meow Pink`) / `Gelap` (`Meow Cocoa`) / `Sistem` in **Pengaturan** and verify 2-tier swatch cards, dynamic badge, cat wordmark adaptation, and die-cut cat outlines on `#1B1615`.
 - [ ] Verify **Riwayat Calendar** bottom-right cat watermark keeps all dates (`1–31`), transaction dot cells, and selected date crisp across all 3 themes.
 - [ ] Verify peeking cats on **Catat `NOMINAL (IDR)`** and **Grafik `ARUS KAS`** do not overlap buttons, clip ears, or block taps on `360dp` screens.
 - [ ] Verify floating pill bottom navigation on narrow `360dp` Android screens (zero label wrapping or clipped badges).
